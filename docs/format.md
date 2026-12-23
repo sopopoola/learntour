@@ -89,6 +89,27 @@ one.
 - **Rust:** `fn`, `struct`, `enum`, `trait`, `mod`, `union`, `const`, `static`; `Type.method` matches a
   function inside an `impl Type` or `impl Trait for Type` block.
 
+### How anchors are suggested
+
+`learntour suggest-anchors` proposes the innermost symbol around a step's `line`.
+A comment or annotation right above a declaration counts as part of it.
+
+The line is looked up in the code it was recorded for: the commit or tag in
+CodeTour's `ref` field, or else the oldest commit since which the step has had
+the same file and line. The symbol must still exist in the current code.
+
+A step is skipped, with the reason, when an anchor could match other code: outside
+any symbol, in an overload other than the first, in a Python property's setter, in
+a Java class that has a constructor (`Router` matches the constructor), or in a
+block whose declaration is not recognized. Steps that use CodeTour's `pattern`
+instead of `line` are skipped too.
+
+`--apply` adds `anchor` and leaves `line` alone. `sync` later moves `line` to the
+start of the symbol, so steps that share a symbol end up on the same line; the
+command lists them.
+
+### Whitespace
+
 Comparisons ignore whitespace-only changes, so reformatting does not mark a step
 stale.
 
@@ -98,7 +119,7 @@ stale.
 |---|---|---|
 | `ok` | Anchored code unchanged since review | passes |
 | `drift` | Code unchanged but moved; `line` is out of date (run `sync`) | passes |
-| `unanchored` | Step has only a line number | passes, with a warning |
+| `unanchored` | Step has only a line number (run `suggest-anchors`) | passes, with a warning |
 | `unreviewed` | Never reviewed, or the symbol did not exist at the reviewed commit | passes; fails with `--strict` |
 | `stale` | Anchored code changed since review; the message reports lines added and removed | passes, with a warning; fails with `--strict` |
 | `broken` | File or symbol no longer exists, with a rename hint when git detects a move | fails |

@@ -83,6 +83,26 @@ You can also record tours with the CodeTour extension or write the JSON
 ([docs/format.md](https://github.com/sopopoola/learntour/blob/main/docs/format.md)). Then add an `anchor` to each step, run
 `learntour sync` to fill in the line numbers, and run `learntour review TOUR`.
 
+### Upgrade existing CodeTour tours
+
+Steps recorded with CodeTour have only a line number, so LearnTour cannot tell
+when their code changes. `suggest-anchors` finds the symbol each one explains:
+
+```
+$ learntour suggest-anchors
+propose   request.tour step 1   src/server/router.py:12  Router.dispatch (lines 12-14)
+propose   request.tour step 2   src/server/router.py:30  Router.add (lines 41-44; moved since line 30 was recorded)
+skip      request.tour step 3   src/app.ts:14  not inside a named symbol
+summary: 2 proposed, 1 skipped
+next: learntour suggest-anchors --apply
+```
+
+It looks at the code as it was when the line number was recorded, so it also works
+for tours whose line numbers are out of date. When it is not sure, it skips the
+step and says why. `--apply` adds the anchors and changes nothing else. The steps
+are then `unreviewed`: read each explanation, and record it with
+`learntour review`.
+
 ### What a tour looks like
 
 ```json
@@ -133,7 +153,7 @@ warning on the changed lines. They update the explanation if needed, then run
 | `drift` | The code moved; run `sync` to update line numbers | no |
 | `stale` | The anchored code changed since review: re-read the step | warning (fails with `--strict`) |
 | `unreviewed` | The step has never been reviewed | warning (fails with `--strict`) |
-| `unanchored` | The step uses only a line number; add an anchor | warning |
+| `unanchored` | The step uses only a line number; add an anchor, for example with `suggest-anchors` | warning |
 | `broken` | The file or symbol no longer exists | **yes** |
 
 A `stale` warning means *re-read this step*, not *this step is wrong*: in our
@@ -150,6 +170,7 @@ rewriting.
 | `add TOUR FILE SYMBOL [EXPLANATION]` | Adds a step for a symbol and marks it as reviewed at the current commit. `-` reads the explanation from stdin |
 | `validate` | Checks structure, prerequisites (including cycles), and that `reviewed` commits exist |
 | `check [--strict] [--format text\|github\|json]` | Compares every step with the code. `github` prints only workflow annotations |
+| `suggest-anchors [TOUR] [--step N] [--apply]` | Proposes a symbol anchor for each step that has only a line number. Changes nothing without `--apply` |
 | `sync` | Updates CodeTour `line` fields from anchors |
 | `review TOUR [--step N] [--at REV]` | Records that steps were reviewed |
 | `render --passed N` | Writes plain CodeTour files for a learner who has passed N checkpoints: faded explanations, checkpoints shown, tours chained in prerequisite order |

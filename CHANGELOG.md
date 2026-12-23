@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `suggest-anchors` proposes a symbol anchor for each step that has only a line
+  number, using the code the line was recorded for. `--apply` adds them.
+
 ## 0.1.0 (2026-12-23)
 
 First public release.

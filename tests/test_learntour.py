@@ -788,3 +788,223 @@ def test_github_format_names_files_from_the_top_of_the_repository(repo, capsys):
 
 def test_annotation_escaping():
     assert lt.annotation("error", "50%\nof a::b", file="a,b:c.py") == "::error file=a%2Cb%3Ac.py::50%25%0Aof a::b"
+
+
+# --------------------------------------------------------------------------
+# suggest-anchors
+# --------------------------------------------------------------------------
+def at(src, text):
+    """The number of the first line that contains `text`."""
+    return next(i for i, line in enumerate(src.splitlines(), start=1) if text in line)
+
+
+@pytest.mark.parametrize("src,path,text,symbol", [
+    (PY, "a.py", "return handler(request)", "Router.dispatch"),
+    (PY, "a.py", "@staticmethod", "Router.helper"),
+    (PY, "a.py", '"""Routes requests."""', "Router"),
+    (PY, "a.py", "TIMEOUT", "TIMEOUT"),
+    (JS, "a.ts", "return this.routes", "Router.dispatch"),
+    (JS, "a.ts", "const s =", "Router.dispatch"),  # a local variable is not worth an anchor
+    (JS, "a.ts", "constructor()", "Router.constructor"),
+    (JS, "a.ts", "export class Router", "Router"),
+    (JS, "a.ts", "// function dispatch", "Router"),  # a comment belongs to the declaration below it
+    (JS, "a.ts", "return port", "serve"),
+    (JS, "a.ts", "return req;", "handler"),
+    (JAVA, "A.java", "dispatch(null)", "Router.Router"),
+    (JAVA, "A.java", "return routes.get", "Router.dispatch"),
+    (JAVA, "A.java", "return List.of", "Router.helper"),
+    (JAVA, "A.java", "Response handle", "Handler.handle"),
+    (JAVA, "A.java", "interface Handler", "Handler"),
+    (GO, "a.go", "return r.routes", "Router.Dispatch"),
+    (GO, "a.go", "return &Router", "NewRouter"),
+    (GO, "a.go", "routes map", "Router"),
+    (RUST, "a.rs", "let c =", "Router.dispatch"),
+    (RUST, "a.rs", "fn default", "Router.default"),
+    (RUST, "a.rs", "println!", "serve"),
+    (RUST, "a.rs", "routes: HashMap<String", "Router"),
+])
+def test_enclosing_symbol(src, path, text, symbol):
+    line = at(src, text)
+    found, problem = lt.enclosing_symbol(src, line, path)
+    assert (found, problem) == (symbol, None)
+    first, last = lt.resolve(src, symbol, path)
+    assert first <= line <= last or first == line + 1
+
+
+OVERLOADS = "class A {\n  int f(int x) {\n    return x;\n  }\n  int f(String s) {\n    return 1;\n  }\n}\n"
+PROPERTY = "class A:\n    @property\n    def x(self):\n        return 1\n\n" \
+           "    @x.setter\n    def x(self, v):\n        self.v = v\n"
+
+
+@pytest.mark.parametrize("src,path,line,problem", [
+    (PY, "a.py", 1, "not inside a named symbol"),
+    (PY, "a.py", 99, "past the end"),
+    (OVERLOADS, "A.java", 6, "A.f is declared more than once"),
+    (JAVA, "A.java", 4, "Router is declared more than once"),  # check matches the constructor, not the class
+    (PROPERTY, "a.py", 8, "A.x is declared more than once"),
+    ("if True:\n    def f():\n        return 1\n", "a.py", 3, "f is declared where"),
+    ("def f(:\n", "a.py", 1, "cannot be parsed"),
+    ('app.get("/", () => {\n  const x = 1;\n});\n', "a.js", 2, "not inside a named symbol"),
+    ('describe("x", function () {\n  go();\n});\n', "a.js", 2, "not inside a named symbol"),
+    ("/*\nclass of things\n*/\ngo();\n", "a.js", 2, "not inside a named symbol"),
+    ("class A {\n  run(\n    a,\n  ) {\n    go();\n  }\n}\n", "a.ts", 5, "inside A, in code"),
+    ("struct S;\nimpl S {\n    // nothing yet\n}\n", "a.rs", 2, "S is declared more than once"),
+])
+def test_enclosing_symbol_skips_what_check_could_not_find(src, path, line, problem):
+    found, why = lt.enclosing_symbol(src, line, path)
+    assert found is None and problem in why
+
+
+def test_enclosing_symbol_first_overload_is_fine():
+    assert lt.enclosing_symbol(OVERLOADS, 3, "A.java") == ("A.f", None)
+
+
+@pytest.mark.parametrize("src,path", [(PY, "a.py"), (JS, "a.ts"), (JAVA, "A.java"), (GO, "a.go"), (RUST, "a.rs")])
+def test_every_suggestion_resolves(src, path):
+    for line in range(1, len(src.splitlines()) + 1):
+        symbol, problem = lt.enclosing_symbol(src, line, path)
+        assert bool(symbol) != bool(problem)
+        assert not symbol or lt.resolve(src, symbol, path)
+
+
+def write_tour(repo, *steps, name="old", **extra):
+    (repo / ".tours").mkdir(exist_ok=True)
+    path = repo / ".tours" / f"{name}.tour"
+    path.write_text(json.dumps({"title": name, **extra, "steps": [{"description": "d", **s} for s in steps]}))
+    return path
+
+
+def test_suggest_anchors_writes_nothing_without_apply(fresh, capsys):
+    path = write_tour(fresh, {"file": "src/router.py", "line": 13}, {"file": "src/router.py", "line": 1})
+    commit(fresh, "tour")
+    before = path.read_bytes()
+    assert run(fresh, "suggest-anchors") == 0
+    out = capsys.readouterr().out
+    assert "propose" in out and "src/router.py:13  Router.dispatch (lines 12-14)" in out
+    assert "not inside a named symbol" in out and "summary: 1 proposed, 1 skipped" in out
+    assert "suggest-anchors --apply" in out
+    assert path.read_bytes() == before
+
+
+def test_suggest_anchors_apply_adds_only_the_anchor(fresh, capsys):
+    write_tour(fresh, {"file": "src/router.py", "line": 13}, {"description": "Welcome"},
+               {"file": "src/router.py", "line": 5, "anchor": {"symbol": "Router"}}, isPrimary=True)
+    commit(fresh, "tour")
+    before = tour_json(fresh, "old", ".tours")
+    assert run(fresh, "suggest-anchors", "--apply") == 0
+    out = capsys.readouterr().out
+    assert "learntour review old --step 1" in out and "summary: 1 anchored, 0 skipped" in out
+    before["steps"][0]["anchor"] = {"symbol": "Router.dispatch"}
+    assert tour_json(fresh, "old", ".tours") == before
+    assert statuses(fresh)[("old", 1)] == "unreviewed"  # a maintainer still confirms the explanation
+    run(fresh, "suggest-anchors", "--apply")
+    assert "nothing to do" in capsys.readouterr().out
+
+
+def test_suggest_anchors_uses_the_code_the_line_was_recorded_for(fresh, capsys):
+    write_tour(fresh, {"file": "src/router.py", "line": 13})
+    commit(fresh, "tour")
+    moved = PY.replace("class Router:", "def new():\n    a = 1\n    b = 2\n    c = 3\n    d = 4\n    e = 5\n"
+                       "    f = 6\n    g = 7\n    return a\n\nclass Router:")
+    (fresh / "src" / "router.py").write_text(moved)
+    commit(fresh, "code above the step")
+    data = tour_json(fresh, "old", ".tours")  # an unrelated edit of the tour does not move the line
+    data["title"] = "Renamed"
+    (fresh / ".tours" / "old.tour").write_text(json.dumps(data, indent=2))
+    commit(fresh, "title")
+    git(fresh, "mv", ".tours/old.tour", ".tours/moved.tour")
+    commit(fresh, "rename the tour")
+    assert lt.enclosing_symbol(moved, 13, "a.py") == ("new", None)  # what the line says today
+    run(fresh, "suggest-anchors")
+    assert "Router.dispatch (lines 22-24; moved since line 13 was recorded)" in capsys.readouterr().out
+
+
+def test_suggest_anchors_uses_the_commit_a_tour_is_tied_to(fresh, capsys):
+    base = git(fresh, "rev-parse", "HEAD")
+    (fresh / "src" / "router.py").write_text("\n" * 20 + PY)
+    commit(fresh, "moved")
+    write_tour(fresh, {"file": "src/router.py", "line": 13}, ref=base)
+    commit(fresh, "tour")
+    run(fresh, "suggest-anchors")
+    assert "Router.dispatch (lines 32-34; moved" in capsys.readouterr().out
+
+
+def test_suggest_anchors_uses_current_code_for_uncommitted_steps(fresh, capsys):
+    (fresh / "src" / "router.py").write_text("\n" * 20 + PY)
+    write_tour(fresh, {"file": "src/router.py", "line": 33})
+    run(fresh, "suggest-anchors")
+    assert "Router.dispatch (lines 32-34)" in capsys.readouterr().out
+
+
+def test_suggest_anchors_reports_symbols_that_are_gone(fresh, capsys):
+    write_tour(fresh, {"file": "src/router.py", "line": 13})
+    commit(fresh, "tour")
+    (fresh / "src" / "router.py").write_text(PY.replace("def dispatch", "def route"))
+    commit(fresh, "rename")
+    assert run(fresh, "suggest-anchors", "--apply") == 0
+    assert "Router.dispatch, which line 13 was recorded for, no longer exists" in capsys.readouterr().out
+    assert "anchor" not in tour_json(fresh, "old", ".tours")["steps"][0]
+
+
+def test_suggest_anchors_new_overload_is_ambiguous(fresh, capsys):
+    (fresh / "src" / "A.java").write_text("class A {\n  int f(int x) {\n    return x;\n  }\n}\n")
+    write_tour(fresh, {"file": "src/A.java", "line": 3})
+    commit(fresh, "tour")
+    (fresh / "src" / "A.java").write_text(OVERLOADS)
+    commit(fresh, "overload")
+    run(fresh, "suggest-anchors")
+    assert "A.f is declared more than once" in capsys.readouterr().out
+
+
+def test_suggest_anchors_says_why_it_skips(fresh, capsys):
+    (fresh / "notes.md").write_text("hi\n")
+    write_tour(fresh, {"file": "src/router.py", "pattern": "def dispatch"}, {"file": "gone.py", "line": 1},
+               {"file": "notes.md", "line": 1})
+    commit(fresh, "tour")
+    assert run(fresh, "suggest-anchors") == 0
+    out = capsys.readouterr().out
+    assert "no line number" in out and "file gone.py not found" in out and "symbols cannot be found in .md files" in out
+    assert "--apply" not in out
+
+
+def test_suggest_anchors_chosen_tour_and_steps(fresh, capsys):
+    step = {"file": "src/router.py", "line": 13}
+    write_tour(fresh, step, step, name="one")
+    write_tour(fresh, step, name="two")
+    commit(fresh, "tours")
+    assert run(fresh, "suggest-anchors", "one", "--step", "2", "--apply") == 0
+    assert [("anchor" in s) for s in tour_json(fresh, "one", ".tours")["steps"]] == [False, True]
+    assert "anchor" not in tour_json(fresh, "two", ".tours")["steps"][0]
+    capsys.readouterr()
+    assert run(fresh, "suggest-anchors", "one", "--step", "3") == 1
+    assert "no step 3" in capsys.readouterr().err
+    assert run(fresh, "suggest-anchors", "nope") == 1
+    assert "no tour 'nope'" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        run(fresh, "suggest-anchors", "--step", "1")
+
+
+def test_suggest_anchors_warns_about_steps_that_share_a_symbol(fresh, capsys):
+    write_tour(fresh, {"file": "src/router.py", "line": 13}, {"file": "src/router.py", "line": 14})
+    commit(fresh, "tour")
+    run(fresh, "suggest-anchors")
+    assert "old.tour steps 1 and 2 share Router.dispatch" in capsys.readouterr().out
+
+
+def test_suggest_anchors_in_a_package_of_a_larger_repository(fresh, capsys):
+    package = fresh / "packages" / "api"
+    (package / "src").mkdir(parents=True)
+    (package / "src" / "router.py").write_text(PY)
+    write_tour(package, {"file": "src/router.py", "line": 13})
+    commit(fresh, "tour")
+    (package / "src" / "router.py").write_text("\n" * 9 + PY)
+    commit(fresh, "moved")
+    run(package, "suggest-anchors")
+    assert "Router.dispatch (lines 21-23; moved" in capsys.readouterr().out
+
+
+def test_suggest_anchors_outside_git(tmp_path, capsys):
+    (tmp_path / "a.py").write_text(PY)
+    write_tour(tmp_path, {"file": "a.py", "line": 13})
+    assert run(tmp_path, "suggest-anchors") == 0
+    assert "Router.dispatch (lines 12-14)" in capsys.readouterr().out
