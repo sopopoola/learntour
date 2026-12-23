@@ -1,0 +1,27 @@
+commit,commit_index,commit_info,tour,step,symbol,status,message
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,1,Site.load,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,2,Page.parse,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,3,Library.populate_sections,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,4,Site.render_markdown,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,5,markdown_to_html,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,6,Page.render_html,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),build.tour,7,Site.build,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),overview.tour,1,main,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),overview.tour,2,build,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),overview.tour,3,Site.new,ok,
+d25f85af1a0d,1,2025-10-19 Update cloudflare-pages.md (#2998),overview.tour,4,Config.parse,ok,
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,1,Site.load,stale,"Site.load changed since 50bf331244a3 (+9/-9 lines); update the explanation if needed, then re-review"
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,2,Page.parse,stale,"Page.parse changed since 50bf331244a3 (+5/-6 lines); update the explanation if needed, then re-review"
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,4,Site.render_markdown,drift,line 434 should be 435; run 'learntour sync'
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,5,markdown_to_html,stale,"markdown_to_html changed since 50bf331244a3 (+59/-25 lines); update the explanation if needed, then re-review"
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,6,Page.render_html,drift,line 241 should be 240; run 'learntour sync'
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,build.tour,7,Site.build,drift,line 733 should be 734; run 'learntour sync'
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,overview.tour,1,main,stale,"main changed since 50bf331244a3 (+38/-5 lines); update the explanation if needed, then re-review"
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,overview.tour,3,Site.new,drift,line 78 should be 79; run 'learntour sync'
+5539f6ebc0c6,21,2026-01-09 Merge pull request #2925 from getzola/next,overview.tour,4,Config.parse,stale,"Config.parse changed since 50bf331244a3 (+1/-1 lines); update the explanation if needed, then re-review"
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,build.tour,3,Library.populate_sections,stale,"Library.populate_sections changed since 50bf331244a3 (+27/-6 lines); update the explanation if needed, then re-review"
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,build.tour,4,Site.render_markdown,stale,"Site.render_markdown changed since 50bf331244a3 (+18/-5 lines); update the explanation if needed, then re-review"
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,build.tour,5,markdown_to_html,broken,symbol markdown_to_html not found in components/markdown/src/markdown.rs
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,build.tour,6,Page.render_html,broken,symbol Page.render_html not found in components/content/src/page.rs
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,build.tour,7,Site.build,stale,"Site.build changed since 50bf331244a3 (+2/-38 lines); update the explanation if needed, then re-review"
+97aba0ff63aa,75,2026-08-05 Merge pull request #3089 from getzola/next,overview.tour,3,Site.new,stale,"Site.new changed since 50bf331244a3 (+2/-3 lines); update the explanation if needed, then re-review"

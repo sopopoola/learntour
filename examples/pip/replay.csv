@@ -1,0 +1,24 @@
+commit,commit_index,commit_info,tour,step,symbol,status,message
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,1,InstallCommand.run,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,2,RequirementCommand.make_resolver,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,3,Resolver.resolve,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,4,PackageFinder.find_best_candidate,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,5,RequirementPreparer.prepare_linked_requirement,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,6,InstallRequirement.install,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,install.tour,7,install_wheel,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,overview.tour,1,main,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,overview.tour,2,PipSession,ok,
+5f8a352d1041,1,2025-10-02 Merge pull request #13561 from meet-vasita/fix-doc-dependency-example,overview.tour,3,WheelCache.get,ok,
+5a36b1c0fb69,8,2025-10-17 Merge pull request #13482 from pelson/feature/no-download-for-dry-run,install.tour,1,InstallCommand.run,stale,"InstallCommand.run changed since ed055186f3a4 (+6/-0 lines); update the explanation if needed, then re-review"
+5a36b1c0fb69,8,2025-10-17 Merge pull request #13482 from pelson/feature/no-download-for-dry-run,install.tour,3,Resolver.resolve,stale,"Resolver.resolve changed since ed055186f3a4 (+0/-5 lines); update the explanation if needed, then re-review"
+5a36b1c0fb69,8,2025-10-17 Merge pull request #13482 from pelson/feature/no-download-for-dry-run,install.tour,5,RequirementPreparer.prepare_linked_requirement,stale,"RequirementPreparer.prepare_linked_requirement changed since ed055186f3a4 (+6/-0 lines); update the explanation if needed, then re-review"
+5a36b1c0fb69,8,2025-10-17 Merge pull request #13482 from pelson/feature/no-download-for-dry-run,install.tour,6,InstallRequirement.install,drift,line 810 should be 819; run 'learntour sync'
+16d50e9b042f,9,2025-10-17 Merge pull request #13534 from notatallshaw/add-build-constraints,install.tour,2,RequirementCommand.make_resolver,drift,line 154 should be 175; run 'learntour sync'
+2a2960de8fdc,12,2025-10-21 Merge pull request #13602 from sbidoul/pep517-only-sbi,install.tour,2,RequirementCommand.make_resolver,stale,"RequirementCommand.make_resolver changed since ed055186f3a4 (+0/-2 lines); update the explanation if needed, then re-review"
+2a2960de8fdc,12,2025-10-21 Merge pull request #13602 from sbidoul/pep517-only-sbi,install.tour,6,InstallRequirement.install,stale,"InstallRequirement.install changed since ed055186f3a4 (+0/-37 lines); update the explanation if needed, then re-review"
+f215c5e5175d,34,2025-11-21 Merge pull request #13660 from notatallshaw/assume-packaging-Versions-on-python-3.11+,install.tour,4,PackageFinder.find_best_candidate,drift,line 898 should be 904; run 'learntour sync'
+91d1ae2f22df,44,2025-12-16 refactor: Store resume retries value on PipSession (#13705),overview.tour,2,PipSession,stale,"PipSession changed since ed055186f3a4 (+2/-0 lines); update the explanation if needed, then re-review"
+ce4e2e059e6a,53,2025-12-27 Speed up import of `pip._internal.cli.main` module (#13718),overview.tour,1,main,stale,"main changed since ed055186f3a4 (+10/-0 lines); update the explanation if needed, then re-review"
+293893f39bdc,70,2026-01-11 Merge pull request #13697 from akx/removesuffix,install.tour,7,install_wheel,drift,line 725 should be 724; run 'learntour sync'
+045f54a26aec,210,2026-06-30 perf(cache): use a set of tags for wheel cache lookup (#14122),overview.tour,3,WheelCache.get,drift,line 227 should be 228; run 'learntour sync'
+5c9ec602159d,233,2026-07-07 feat: Add a venv-based build environment provider (#14070),install.tour,7,install_wheel,stale,"install_wheel changed since ed055186f3a4 (+2/-0 lines); update the explanation if needed, then re-review"

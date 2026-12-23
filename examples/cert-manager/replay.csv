@@ -1,0 +1,22 @@
+commit,commit_index,commit_info,tour,step,symbol,status,message
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,1,controller.ProcessItem,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,2,controller.ProcessItem,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,3,controller.createNewCertificateRequest,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,4,Controller.Sync,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,5,SelfSigned.Sign,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,6,controller.issueCertificate,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,certificate.tour,7,controller.ProcessItem,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,overview.tour,1,main,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,overview.tour,2,Run,ok,
+ad012cf5b8be,1,2025-10-02 Merge pull request #8123 from cert-manager/renovate/cloud-go-deps,overview.tour,3,controllerWrapper.Register,ok,
+0509c05ab4c8,26,2025-10-15 Merge pull request #8173 from erikgb/revert-api-defaults,certificate.tour,4,Controller.Sync,stale,"Controller.Sync changed since 3ecbe297f0d1 (+2/-2 lines); update the explanation if needed, then re-review"
+4b5cd5043b9a,32,2025-10-17 feat: Add ClusterIssuer and Issuer metrics (#8188),overview.tour,2,Run,stale,"Run changed since 3ecbe297f0d1 (+2/-0 lines); update the explanation if needed, then re-review"
+ae14cf6e3caa,54,2025-11-06 Merge pull request #8231 from erikgb/gci-import-changes,overview.tour,1,main,drift,line 28 should be 29; run 'learntour sync'
+cac4f595dc09,128,2025-12-23 feat(trigger): adding certificate request backoff duration to trigger controller (#8312),certificate.tour,1,controller.ProcessItem,stale,"controller.ProcessItem changed since 3ecbe297f0d1 (+1/-1 lines); update the explanation if needed, then re-review"
+cac4f595dc09,128,2025-12-23 feat(trigger): adding certificate request backoff duration to trigger controller (#8312),overview.tour,3,controllerWrapper.Register,drift,line 362 should be 371; run 'learntour sync'
+9668922e1d44,164,2026-01-16 Merge pull request #8403 from calm329/fix/prevent-reissuance-loop-on-invalid-cert,certificate.tour,6,controller.issueCertificate,drift,line 390 should be 419; run 'learntour sync'
+330e71169f5d,278,2026-03-14 fix(keymanager): preserve expected secret when cleaning up duplicates (#8577),certificate.tour,2,controller.ProcessItem,stale,"controller.ProcessItem changed since 3ecbe297f0d1 (+4/-3 lines); update the explanation if needed, then re-review"
+3d707904e465,288,2026-03-20 Merge pull request #8407 from inteon/use_typed_predicates,certificate.tour,3,controller.createNewCertificateRequest,drift,line 359 should be 367; run 'learntour sync'
+3d707904e465,288,2026-03-20 Merge pull request #8407 from inteon/use_typed_predicates,certificate.tour,7,controller.ProcessItem,drift,line 146 should be 154; run 'learntour sync'
+15baece91c4d,291,2026-03-23 Merge pull request #8258 from hjoshi123/feat/renewal-policy-windows,certificate.tour,7,controller.ProcessItem,stale,"controller.ProcessItem changed since 3ecbe297f0d1 (+7/-1 lines); update the explanation if needed, then re-review"
+80ecc726d6c7,352,2026-04-30 Merge pull request #8762 from erikgb/go-1-26,certificate.tour,3,controller.createNewCertificateRequest,stale,"controller.createNewCertificateRequest changed since 3ecbe297f0d1 (+1/-1 lines); update the explanation if needed, then re-review"
