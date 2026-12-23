@@ -83,7 +83,8 @@ one.
 - **Python:** the `ast` module. `Router.dispatch` is a method of class `Router`.
 - **JavaScript and TypeScript:** functions, classes, interfaces, enums, namespaces, methods,
   and `const`/`let`/`var` declarations; braces are matched to find the end.
-- **Java:** classes, interfaces, enums, records, and methods; `Class.method`.
+- **Java:** classes, interfaces, enums, records, and methods; `Class.method`. `Router` is the whole class, and
+  `Router.Router` its constructor.
 - **Go:** functions, types, `var` and `const` declarations, and methods; `Type.Method` matches a method whose
   receiver is `Type` or `*Type`.
 - **Rust:** `fn`, `struct`, `enum`, `trait`, `mod`, `union`, `const`, `static`; `Type.method` matches a
@@ -99,9 +100,8 @@ CodeTour's `ref` field, or else the oldest commit since which the step has had
 the same file and line. The symbol must still exist in the current code.
 
 A step is skipped, with the reason, when an anchor could match other code: outside
-any symbol, in an overload other than the first, in a Python property's setter, in
-a Java class that has a constructor (`Router` matches the constructor), or in a
-block whose declaration is not recognized. Steps that use CodeTour's `pattern`
+any symbol, in an overload other than the first, in a Python property's setter, or
+in a block whose declaration is not recognized. Steps that use CodeTour's `pattern`
 instead of `line` are skipped too.
 
 `--apply` adds `anchor` and leaves `line` alone. `sync` later moves `line` to the

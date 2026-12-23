@@ -136,6 +136,7 @@ def lines(src, span):
     (JS, "a.ts", "serve", "export function serve", "}"),
     (JS, "a.ts", "handler", "const handler", "};"),
     (JS, "a.ts", "LIMIT", "const LIMIT = 10;", "const LIMIT = 10;"),
+    (JAVA, "A.java", "Router", "public class Router {", "}"),
     (JAVA, "A.java", "Router.dispatch", "public Response dispatch", "}"),
     (JAVA, "A.java", "Router.helper", "static <T> List<T> helper", "}"),
     (JAVA, "A.java", "Router.Router", "public Router() {", "}"),
@@ -160,6 +161,35 @@ def test_resolve_ignores_comments_and_calls():
     # The commented-out JS function and the call inside the Java constructor must not match.
     assert lines(JS, lt.resolve(JS, "Router.dispatch", "a.js"))[0].strip().startswith("async dispatch")
     assert lines(JAVA, lt.resolve(JAVA, "Router.dispatch", "A.java"))[0].strip().startswith("public Response")
+
+
+JAVA_NESTED = """@Service public class Outer {
+    Outer() {}
+
+    static class Inner {
+        int size;
+        Inner(int size) { this.size = size; }
+    }
+}
+"""
+
+
+def test_java_type_name_is_the_type_not_its_constructor():
+    def text(src, symbol):
+        return [l.strip() for l in lines(src, lt.resolve(src, symbol, "A.java"))]
+
+    # The whole class, including members declared before and after the constructor.
+    router = text(JAVA, "Router")
+    assert "private final Map<String, Handler> routes = new HashMap<>();" in router
+    assert "return List.of(x);" in router
+    assert text(JAVA, "Router.Router") == ["public Router() {", "dispatch(null);", "}"]
+
+    assert text(JAVA_NESTED, "Outer") == [l.strip() for l in JAVA_NESTED.splitlines()]
+    assert text(JAVA_NESTED, "Outer.Outer") == ["Outer() {}"]
+    for inner in ("Inner", "Outer.Inner"):
+        assert text(JAVA_NESTED, inner)[0] == "static class Inner {" and len(text(JAVA_NESTED, inner)) == 4
+    for constructor in ("Inner.Inner", "Outer.Inner.Inner"):
+        assert text(JAVA_NESTED, constructor) == ["Inner(int size) { this.size = size; }"]
 
 
 def test_resolve_missing():
@@ -276,6 +306,21 @@ def test_check_lifecycle(repo, capsys):
     commit(r, "change dispatch")
     run(r, "review", "lifecycle", "--step", "1")
     assert statuses(r)[("lifecycle", 1)] == "ok"
+
+
+def test_check_sees_changes_outside_a_java_constructor(repo):
+    r, _ = repo
+    (r / "src" / "Router.java").write_text(JAVA)
+    tour = {"title": "Java", "steps": [
+        {"file": "src/Router.java", "line": 3, "description": "The class.", "anchor": {"symbol": "Router"}},
+        {"file": "src/Router.java", "line": 6, "description": "Setup.", "anchor": {"symbol": "Router.Router"}}]}
+    (r / ".tours" / "java.tour").write_text(json.dumps(tour))
+    commit(r, "add java")
+    assert run(r, "review", "java") == 0
+    assert statuses(r)[("java", 1)] == "ok" and statuses(r)[("java", 2)] == "ok"
+    (r / "src" / "Router.java").write_text(JAVA.replace("return List.of(x);", "return null;"))
+    assert statuses(r)[("java", 1)] == "stale"
+    assert statuses(r)[("java", 2)] == "ok"
 
 
 def test_rename_hint(repo):
@@ -814,7 +859,11 @@ def at(src, text):
     (JAVA, "A.java", "return routes.get", "Router.dispatch"),
     (JAVA, "A.java", "return List.of", "Router.helper"),
     (JAVA, "A.java", "Response handle", "Handler.handle"),
+    (JAVA, "A.java", "private final Map", "Router"),  # the class, not its constructor
     (JAVA, "A.java", "interface Handler", "Handler"),
+    (JAVA_NESTED, "A.java", "@Service", "Outer"),
+    (JAVA_NESTED, "A.java", "int size;", "Outer.Inner"),
+    (JAVA_NESTED, "A.java", "this.size", "Outer.Inner.Inner"),
     (GO, "a.go", "return r.routes", "Router.Dispatch"),
     (GO, "a.go", "return &Router", "NewRouter"),
     (GO, "a.go", "routes map", "Router"),
@@ -840,7 +889,6 @@ PROPERTY = "class A:\n    @property\n    def x(self):\n        return 1\n\n" \
     (PY, "a.py", 1, "not inside a named symbol"),
     (PY, "a.py", 99, "past the end"),
     (OVERLOADS, "A.java", 6, "A.f is declared more than once"),
-    (JAVA, "A.java", 4, "Router is declared more than once"),  # check matches the constructor, not the class
     (PROPERTY, "a.py", 8, "A.x is declared more than once"),
     ("if True:\n    def f():\n        return 1\n", "a.py", 3, "f is declared where"),
     ("def f(:\n", "a.py", 1, "cannot be parsed"),

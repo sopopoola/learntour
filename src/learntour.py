@@ -194,12 +194,15 @@ def resolve_python(source, symbol):
 
 
 def _patterns(lang, name, kind):
-    """Declaration patterns for `name`, or for any name if it is None; kind is 'container' or 'any'."""
+    """Declaration patterns for `name`, or for any name if it is None, in order of preference.
+
+    `kind` is 'container', 'type first', or 'any'."""
     n = r"(?P<name>[\w$]+)" if name is None else re.escape(name)
     pub = r"(?:pub(?:\([^)]*\))?\s+)?"
     containers = {
         "js": [rf"^[ \t]*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?(?:class|interface|enum|namespace)\s+{n}\b"],
-        "java": [rf"^[ \t]*(?:(?:public|private|protected|static|final|abstract|sealed)\s+)*"
+        "java": [rf"^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*"
+                 rf"(?:(?:public|private|protected|static|final|abstract|sealed|non-sealed|strictfp)\s+)*"
                  rf"(?:class|interface|enum|record|@interface)\s+{n}\b"],
         "go": [rf"^type\s+{n}\b"],
         "rust": [rf"^[ \t]*{pub}(?:struct|enum|trait|mod|union)\s+{n}\b",
@@ -217,7 +220,9 @@ def _patterns(lang, name, kind):
         "rust": [rf"^[ \t]*{pub}(?:default\s+)?(?:const\s+|async\s+|unsafe\s+|extern\s+\"[^\"]*\"\s+)*fn\s+{n}\b",
                  rf"^[ \t]*{pub}(?:const|static)\s+{n}\b"],
     }[lang]
-    return containers if kind == "container" else members + containers
+    if kind == "container":
+        return containers
+    return containers + members if kind == "type first" else members + containers
 
 
 def _skip_literal(src, i, lang):
@@ -308,21 +313,23 @@ def _is_declaration(src, m, lang):
 def resolve_braced(source, symbol, lang):
     parts = symbol.split(".")
 
-    def find(parts, lo, hi):
+    def find(parts, lo, hi, enclosing=None):
         part, rest = parts[0], parts[1:]
+        # A Java constructor has its class's name: Router is the class, and Router.Router its constructor.
+        kind = "container" if rest else "type first" if lang == "java" and part != enclosing else "any"
         if lang == "go" and len(parts) == 2:  # Go methods live outside the type: func (r *T) m(
             pat = rf"^func\s*\(\s*\w*\s*\*?\s*{re.escape(part)}(?:\[[^\]]*\])?\s*\)\s*{re.escape(rest[0])}\s*[(\[]"
             m = re.compile(pat, re.M).search(source, lo, hi)
             if m:
                 return m.start(), _block_end(source, m.end(), lang)
-        for pat in _patterns(lang, part, "container" if rest else "any"):
+        for pat in _patterns(lang, part, kind):
             for m in re.compile(pat, re.M).finditer(source, lo, hi):
                 if not _is_declaration(source, m, lang):
                     continue
                 start, end = m.start(), _block_end(source, m.end(), lang)
                 if not rest:
                     return start, end
-                inner = find(rest, start, end)
+                inner = find(rest, start, end, part)
                 if inner:
                     return inner
         return None
