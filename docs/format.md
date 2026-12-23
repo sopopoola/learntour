@@ -83,7 +83,8 @@ one.
 - **Python:** the `ast` module. `Router.dispatch` is a method of class `Router`.
 - **JavaScript and TypeScript:** functions, classes, interfaces, enums, namespaces, methods,
   and `const`/`let`/`var` declarations; braces are matched to find the end.
-- **Java:** classes, interfaces, enums, records, and methods; `Class.method`.
+- **Java:** classes, interfaces, enums, records, and methods; `Class.method`. `Router` is the whole class, and
+  `Router.Router` its constructor.
 - **Go:** functions, types, `var` and `const` declarations, and methods; `Type.Method` matches a method whose
   receiver is `Type` or `*Type`.
 - **Rust:** `fn`, `struct`, `enum`, `trait`, `mod`, `union`, `const`, `static`; `Type.method` matches a

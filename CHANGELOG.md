@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: an anchor to a Java class that declares a constructor, such as `Router`,
+  resolved to the constructor, so `check` missed changes to the rest of the class.
+  It now resolves to the class; use `Router.Router` for the constructor. Java types
+  with an annotation on the same line, or declared `non-sealed` or `strictfp`, are
+  found too.
+
+  After upgrading, steps already anchored to such a class can report:
+  - `drift`, when `line` points at the constructor. Run `learntour sync`.
+  - `stale`, when the class changed outside its constructor since the review. The
+    earlier version missed these changes, so re-read the explanation.
+  - `stale` even though nothing changed, when the reviewed commit no longer exists
+    (for example, after a squash merge), because the stored `fingerprint` covers
+    only the constructor. Run `learntour review` once the explanation is confirmed.
+
+  If a step was meant to explain the constructor, change its anchor to
+  `Router.Router`.
+
 ## 0.1.0 (2026-12-23)
 
 First public release.
