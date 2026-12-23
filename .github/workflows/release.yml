@@ -1,0 +1,48 @@
+# Publishes to PyPI when a version tag such as v0.1.0 is pushed. See docs/releasing.md.
+# The pattern does not match v0 or v0.1, which can be moved to point the action at a release.
+name: release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Check that the tag matches VERSION
+        run: |
+          version=$(python src/learntour.py --version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match VERSION $version in src/learntour.py"
+            exit 1
+          fi
+      - run: git config --global user.email ci@example.com && git config --global user.name ci
+      - run: pip install build twine pytest
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Install the built package and run the tests
+        run: |
+          pip install dist/*.whl
+          learntour --version
+          pytest -q
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # proves to PyPI which repository this is, so no password is stored
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

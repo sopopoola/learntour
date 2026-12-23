@@ -1,0 +1,790 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import learntour as lt  # noqa: E402
+
+# --------------------------------------------------------------------------
+# Symbol resolution
+# --------------------------------------------------------------------------
+PY = '''import os
+
+TIMEOUT = 30
+
+class Router:
+    """Routes requests."""
+
+    @staticmethod
+    def helper():
+        return 1
+
+    def dispatch(self, request):
+        handler = self.routes[request.path]
+        return handler(request)
+
+async def serve():
+    pass
+'''
+
+JS = '''import x from "y";
+// function dispatch() { not this }
+export class Router {
+  constructor() { this.routes = {}; }
+
+  async dispatch(request) {
+    const s = "}{";
+    return this.routes[request.path](request);
+  }
+
+  helper() {
+    dispatch(1);
+  }
+}
+
+export function serve(port) {
+  return port;
+}
+
+const handler = (req) => {
+  return req;
+};
+
+const LIMIT = 10;
+'''
+
+JAVA = '''package app;
+
+public class Router {
+    private final Map<String, Handler> routes = new HashMap<>();
+
+    public Router() {
+        dispatch(null);
+    }
+
+    public Response dispatch(Request request) throws IOException {
+        String s = "}";
+        return routes.get(request.path()).handle(request);
+    }
+
+    static <T> List<T> helper(T x) {
+        return List.of(x);
+    }
+}
+
+interface Handler {
+    Response handle(Request r);
+}
+'''
+
+GO = '''package app
+
+type Router struct {
+	routes map[string]Handler
+}
+
+func (r *Router) Dispatch(req *Request) Response {
+	s := "}"
+	return r.routes[req.Path](req)
+}
+
+func NewRouter() *Router {
+	return &Router{}
+}
+
+type ID int
+'''
+
+RUST = '''use std::collections::HashMap;
+
+pub struct Router {
+    routes: HashMap<String, Handler>,
+}
+
+impl Default for Router {
+    fn default() -> Self { Router { routes: HashMap::new() } }
+}
+
+impl Router {
+    pub fn dispatch<'a>(&self, req: &'a Request) -> Response {
+        let c = '}';
+        self.routes[&req.path](req)
+    }
+}
+
+pub fn serve(port: u16) {
+    println!("{}", port);
+}
+'''
+
+
+def lines(src, span):
+    return src.splitlines()[span[0] - 1:span[1]]
+
+
+@pytest.mark.parametrize("src,path,symbol,first,last", [
+    (PY, "a.py", "Router.dispatch", "def dispatch", "return handler(request)"),
+    (PY, "a.py", "Router.helper", "@staticmethod", "return 1"),
+    (PY, "a.py", "Router", "class Router:", "return handler(request)"),
+    (PY, "a.py", "serve", "async def serve", "pass"),
+    (PY, "a.py", "TIMEOUT", "TIMEOUT = 30", "TIMEOUT = 30"),
+    (JS, "a.ts", "Router.dispatch", "async dispatch(request) {", "}"),
+    (JS, "a.ts", "Router.helper", "helper() {", "}"),
+    (JS, "a.ts", "serve", "export function serve", "}"),
+    (JS, "a.ts", "handler", "const handler", "};"),
+    (JS, "a.ts", "LIMIT", "const LIMIT = 10;", "const LIMIT = 10;"),
+    (JAVA, "A.java", "Router.dispatch", "public Response dispatch", "}"),
+    (JAVA, "A.java", "Router.helper", "static <T> List<T> helper", "}"),
+    (JAVA, "A.java", "Router.Router", "public Router() {", "}"),
+    (JAVA, "A.java", "Handler.handle", "Response handle(Request r);", "Response handle(Request r);"),
+    (GO, "a.go", "Router.Dispatch", "func (r *Router) Dispatch", "}"),
+    (GO, "a.go", "NewRouter", "func NewRouter", "}"),
+    (GO, "a.go", "Router", "type Router struct {", "}"),
+    (GO, "a.go", "ID", "type ID int", "type ID int"),
+    (RUST, "a.rs", "Router.dispatch", "pub fn dispatch<'a>", "}"),
+    (RUST, "a.rs", "Router.default", "fn default() -> Self", "HashMap::new() } }"),
+    (RUST, "a.rs", "serve", "pub fn serve", "}"),
+])
+def test_resolve(src, path, symbol, first, last):
+    span = lt.resolve(src, symbol, path)
+    assert span, f"{symbol} not resolved"
+    got = lines(src, span)
+    assert got[0].strip().startswith(first), got
+    assert got[-1].strip().endswith(last), got
+
+
+def test_resolve_ignores_comments_and_calls():
+    # The commented-out JS function and the call inside the Java constructor must not match.
+    assert lines(JS, lt.resolve(JS, "Router.dispatch", "a.js"))[0].strip().startswith("async dispatch")
+    assert lines(JAVA, lt.resolve(JAVA, "Router.dispatch", "A.java"))[0].strip().startswith("public Response")
+
+
+def test_resolve_missing():
+    assert lt.resolve(PY, "Router.missing", "a.py") is None
+    assert lt.resolve(JS, "Nope", "a.js") is None
+    assert lt.resolve("x = 1", "x", "a.txt") is None  # unsupported language
+
+
+def test_fingerprint_ignores_formatting():
+    a = "def f():\n    return 1\n"
+    b = "def f():\n\n        return 1   \n"
+    assert lt.fingerprint(a, (1, 2)) == lt.fingerprint(b, (1, 3))
+    assert lt.fingerprint(a, (1, 2)) != lt.fingerprint("def f():\n    return 2\n", (1, 2))
+
+
+# --------------------------------------------------------------------------
+# Workflow on a real git history
+# --------------------------------------------------------------------------
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(repo, msg):
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    (r / "src").mkdir(parents=True)
+    git(r, "init", "-q", "-b", "main")
+    git(r, "config", "user.email", "t@example.com")
+    git(r, "config", "user.name", "T")
+    (r / "src" / "router.py").write_text(PY)
+    (r / "src" / "app.ts").write_text(JS)
+    base = commit(r, "initial")
+    (r / ".tours").mkdir()
+    overview = {"$schema": "https://aka.ms/codetour-schema", "title": "Architecture overview",
+                "learning": {"id": "overview", "objectives": ["Name the main components"], "level": "beginner"},
+                "steps": [{"file": "src/router.py", "line": 5, "description": "The router.",
+                           "anchor": {"symbol": "Router"}}]}
+    lifecycle = {"$schema": "https://aka.ms/codetour-schema", "title": "Request lifecycle",
+                 "learning": {"id": "lifecycle", "objectives": ["Trace one request"], "prerequisites": ["overview"],
+                              "level": "beginner"},
+                 "steps": [
+                     {"file": "src/router.py", "line": 12, "description": "Every request enters here.",
+                      "anchor": {"symbol": "Router.dispatch"}, "checkpoint": "Which handler serves /health?",
+                      "fade": 2},
+                     {"file": "src/app.ts", "line": 6, "description": "The TypeScript side.",
+                      "anchor": {"symbol": "Router.dispatch"}, "fade": 1},
+                     {"file": "src/app.ts", "line": 17, "description": "Entry point.",
+                      "anchor": {"symbol": "serve"}, "checkpoint": {"question": "What port?", "answer": "the arg"}},
+                     {"file": "src/router.py", "line": 3, "description": "Timeouts (line-based step)."},
+                 ]}
+    (r / ".tours" / "overview.tour").write_text(json.dumps(overview, indent=2))
+    (r / ".tours" / "lifecycle.tour").write_text(json.dumps(lifecycle, indent=2))
+    commit(r, "add tours")
+    return r, base
+
+
+def run(repo, *args):
+    return lt.main(["--repo", str(repo), *args])
+
+
+def statuses(repo):
+    tours = lt.load_tours(repo / ".tours")
+    return {(r["tour_id"], r["step"]): r["status"] for r in lt.check_tours(tours, lt.Reader(lt.Git(repo)), lt.Git(repo))}
+
+
+def test_validate_and_cycles(repo, capsys):
+    r, _ = repo
+    assert run(r, "validate") == 0
+    t = json.loads((r / ".tours" / "overview.tour").read_text())
+    t["learning"]["prerequisites"] = ["lifecycle"]
+    (r / ".tours" / "overview.tour").write_text(json.dumps(t))
+    assert run(r, "validate") == 1
+    assert "cycle" in capsys.readouterr().out
+
+
+def test_check_lifecycle(repo, capsys):
+    r, _ = repo
+    s = statuses(r)
+    assert s[("lifecycle", 1)] == "unreviewed" and s[("lifecycle", 4)] == "unanchored"
+    assert run(r, "review", "lifecycle") == 0 and run(r, "review", "overview") == 0
+    commit(r, "review tours")
+    s = statuses(r)
+    assert s[("lifecycle", 1)] == "ok" and s[("lifecycle", 2)] == "ok" and s[("overview", 1)] == "ok"
+
+    # Moving code down only drifts the line; reformatting is not a change.
+    src = (r / "src" / "router.py").read_text().replace("import os\n", "import os\nimport sys\n\n")
+    src = src.replace("return handler(request)", "return   handler(request)")
+    (r / "src" / "router.py").write_text(src)
+    s = statuses(r)
+    assert s[("lifecycle", 1)] == "drift"
+    assert run(r, "sync") == 0
+    assert statuses(r)[("lifecycle", 1)] == "ok"
+
+    # Changing behavior makes the step stale; CI passes unless --strict.
+    (r / "src" / "router.py").write_text(src.replace("self.routes[request.path]", "self.routes.get(request.path)"))
+    assert statuses(r)[("lifecycle", 1)] == "stale"
+    assert run(r, "check") == 0 and run(r, "check", "--strict") == 1
+
+    # Renaming the symbol breaks the step; CI fails.
+    (r / "src" / "app.ts").write_text(JS.replace("export function serve", "export function start"))
+    assert statuses(r)[("lifecycle", 3)] == "broken"
+    capsys.readouterr()
+    assert run(r, "check", "--format", "github") == 1
+    out = capsys.readouterr().out
+    assert "::error" in out and "symbol serve not found" in out
+
+    # Re-reviewing after updating the explanation clears the stale step.
+    commit(r, "change dispatch")
+    run(r, "review", "lifecycle", "--step", "1")
+    assert statuses(r)[("lifecycle", 1)] == "ok"
+
+
+def test_rename_hint(repo):
+    r, _ = repo
+    run(r, "review", "lifecycle")
+    commit(r, "review")
+    git(r, "mv", "src/router.py", "src/routing.py")
+    commit(r, "move router")
+    tours = lt.load_tours(r / ".tours")
+    res = lt.check_tours(tours, lt.Reader(lt.Git(r)), lt.Git(r))
+    msg = next(x["message"] for x in res if x["tour_id"] == "lifecycle" and x["step"] == 1)
+    assert "renamed to src/routing.py" in msg
+
+
+def test_render_fading_and_order(repo):
+    r, _ = repo
+    run(r, "render", "--passed", "1", "--out", "out1")
+    life = json.loads((r / "out1" / "lifecycle.tour").read_text())
+    over = json.loads((r / "out1" / "overview.tour").read_text())
+    assert over["isPrimary"] and over["nextTour"] == "Request lifecycle"
+    assert "learning" not in life and "anchor" not in life["steps"][0]
+    assert life["steps"][0]["description"].startswith("Every request")          # fade 2, passed 1: shown
+    assert life["steps"][1]["description"].startswith("*Before reading on")     # fade 1, passed 1: faded
+    assert "**Checkpoint:** Which handler" in life["steps"][0]["description"]
+    assert "Take first" in life["description"]
+    run(r, "render", "--passed", "2", "--out", "out2")
+    life2 = json.loads((r / "out2" / "lifecycle.tour").read_text())
+    assert life2["steps"][0]["description"].startswith("*Before reading on")
+
+
+def test_replay(repo, tmp_path):
+    r, _ = repo
+    run(r, "review", "lifecycle")
+    reviewed = commit(r, "review")
+    (r / "README.md").write_text("docs")
+    commit(r, "unrelated")
+    (r / "src" / "router.py").write_text(PY.replace("self.routes[request.path]", "self.routes.get(request.path)"))
+    commit(r, "change dispatch")
+    (r / "src" / "app.ts").write_text(JS.replace("export function serve", "export function start"))
+    commit(r, "rename serve")
+    out = tmp_path / "replay.csv"
+    summary = lt.replay(lt.load_tours(r / ".tours"), lt.Git(r), reviewed, "HEAD", 1, out)
+    assert summary["commits_replayed"] == 3
+    assert summary["first_flag_commit_index"]["lifecycle.tour#1"] == 2
+    assert summary["first_flag_commit_index"]["lifecycle.tour#3"] == 3
+    assert summary["flagged_broken_first"] == 1 and summary["flagged_stale_first"] == 1
+    assert "change dispatch" in out.read_text()
+
+
+def test_learn_folder_is_default(repo, capsys):
+    r, _ = repo
+    (r / ".learn").mkdir()
+    (r / ".tours").rename(r / ".learn" / "tours")
+    assert run(r, "validate") == 0
+    assert "2 tours" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# Reviews that outlive their commit; running from anywhere in the repository
+# --------------------------------------------------------------------------
+def tour_json(repo, name, folder=".tours"):
+    return json.loads((repo / folder / f"{name}.tour").read_text(encoding="utf-8"))
+
+
+def squash_and_clone(repo, branch, dest):
+    """Squash-merge `branch` into main, delete it, and clone: its commits no longer exist in the clone."""
+    git(repo, "checkout", "-q", "main")
+    git(repo, "merge", "--squash", branch)
+    commit(repo, "squashed")
+    git(repo, "branch", "-D", branch)
+    subprocess.run(["git", "clone", "-q", "--no-local", str(repo), str(dest)], check=True, capture_output=True)
+    return dest
+
+
+def test_review_survives_squash_merge(repo, tmp_path, capsys):
+    # The README's workflow: change the code on a branch, re-review the step there, squash-merge.
+    r, _ = repo
+    git(r, "checkout", "-q", "-b", "feature")
+    changed = PY.replace("self.routes[request.path]", "self.routes.get(request.path)")
+    (r / "src" / "router.py").write_text(changed)
+    commit(r, "change dispatch")
+    run(r, "review", "overview")
+    run(r, "review", "lifecycle")
+    commit(r, "review tours")
+    clone = squash_and_clone(r, "feature", tmp_path / "clone")
+    reviewed = tour_json(clone, "lifecycle")["steps"][0]["reviewed"]
+    assert lt.Git(clone).rev(reviewed) is None  # the reviewed commit really is gone
+    assert run(clone, "validate") == 0
+    assert statuses(clone)[("lifecycle", 1)] == "ok"
+
+    # Later changes are still noticed, without the commit to compare against.
+    (clone / "src" / "router.py").write_text("import sys\n" + changed)
+    assert statuses(clone)[("lifecycle", 1)] == "drift"
+    (clone / "src" / "router.py").write_text(changed.replace("handler(request)", "handler(request, 1)"))
+    assert statuses(clone)[("lifecycle", 1)] == "stale"
+
+
+def test_missing_commit_without_fingerprint(repo, capsys):
+    # Without a fingerprint (for example, 'reviewed' written by hand), a missing commit is still an error where it matters.
+    r, _ = repo
+    path = r / ".tours" / "lifecycle.tour"
+    data = tour_json(r, "lifecycle")
+    data["steps"][3]["reviewed"] = "0123456789ab"  # line-based step: the commit is never compared
+    path.write_text(json.dumps(data))
+    assert run(r, "validate") == 0
+    assert "warning: lifecycle.tour step 4" in capsys.readouterr().out
+    data["steps"][0]["reviewed"] = "0123456789ab"
+    path.write_text(json.dumps(data))
+    assert run(r, "validate") == 1
+    assert statuses(r)[("lifecycle", 1)] == "unreviewed"
+
+
+def test_review_replaces_fingerprint(repo):
+    r, base = repo
+    run(r, "review", "lifecycle")
+    step = tour_json(r, "lifecycle")["steps"][0]
+    assert step["fingerprint"] and "fingerprint" not in tour_json(r, "lifecycle")["steps"][3]
+    # Reviewing where the symbol does not resolve must not keep the old fingerprint.
+    (r / "src" / "router.py").write_text(PY.replace("def dispatch", "def send"))
+    commit(r, "rename")
+    run(r, "review", "lifecycle", "--step", "1")
+    assert "fingerprint" not in tour_json(r, "lifecycle")["steps"][0]
+
+
+def test_render_drops_fingerprint(repo):
+    r, _ = repo
+    run(r, "review", "lifecycle")
+    run(r, "render", "--out", "out")
+    assert "fingerprint" not in (r / "out" / "lifecycle.tour").read_text()
+
+
+@pytest.mark.parametrize("step", ["0", "-1", "99"])
+def test_review_rejects_unknown_step(repo, capsys, step):
+    r, _ = repo
+    before = (r / ".tours" / "lifecycle.tour").read_text()
+    assert run(r, "review", "lifecycle", "--step", "1", "--step", step) == 1
+    assert "has steps 1 to 4" in capsys.readouterr().err
+    assert (r / ".tours" / "lifecycle.tour").read_text() == before
+
+
+def test_runs_from_a_subfolder(repo, monkeypatch, capsys):
+    r, _ = repo
+    monkeypatch.chdir(r / "src")
+    assert lt.main(["review", "lifecycle"]) == 0
+    assert lt.main(["check"]) == 0
+    assert "lifecycle.tour step 1" not in capsys.readouterr().out
+
+
+def test_repo_option_can_name_a_subfolder(repo):
+    # A package inside a larger repository, with its own tours.
+    r, _ = repo
+    (r / "src" / ".tours").mkdir()
+    (r / "src" / ".tours" / "pkg.tour").write_text(json.dumps({"title": "Pkg", "steps": [
+        {"file": "router.py", "description": "d", "anchor": {"symbol": "Router"}}]}))
+    run(r / "src", "review", "pkg")
+    assert statuses(r / "src") == {("pkg", 1): "ok"}
+
+
+def test_no_tours_message(tmp_path, capsys):
+    git(tmp_path, "init", "-q")
+    assert run(tmp_path, "check") == 1
+    assert "learntour init" in capsys.readouterr().err
+
+
+def test_file_that_is_not_utf8(repo):
+    r, _ = repo
+    (r / "src" / "router.py").write_bytes(PY.replace("Routes requests", "Verteilt für").encode("latin-1"))
+    commit(r, "latin-1")
+    run(r, "review", "lifecycle")
+    assert statuses(r)[("lifecycle", 1)] == "ok"
+
+
+# --------------------------------------------------------------------------
+# Creating tours
+# --------------------------------------------------------------------------
+@pytest.fixture
+def fresh(tmp_path):
+    """A repository with code and no tours."""
+    r = tmp_path / "fresh"
+    (r / "src").mkdir(parents=True)
+    git(r, "init", "-q", "-b", "main")
+    git(r, "config", "user.email", "t@example.com")
+    git(r, "config", "user.name", "T")
+    (r / "src" / "router.py").write_text(PY)
+    commit(r, "initial")
+    return r
+
+
+@pytest.fixture
+def terminal(monkeypatch):
+    """Answer prompts as if typed in a terminal; fails if a prompt has no answer."""
+    def answers(*lines):
+        lines = list(lines)
+        monkeypatch.setattr(lt, "interactive", lambda: True)
+        monkeypatch.setattr("builtins.input", lambda prompt="": lines.pop(0))
+        return lines
+    return answers
+
+
+@pytest.fixture(autouse=True)
+def no_prompts(monkeypatch):
+    """Tests behave like CI, whether or not pytest itself runs in a terminal."""
+    monkeypatch.setattr(lt, "interactive", lambda: False)
+
+
+def test_new_with_options(fresh, capsys):
+    assert run(fresh, "new", "Overview", "--objective", "Name the parts") == 0
+    assert run(fresh, "new", "How a request is handled", "--level", "beginner", "--prerequisite", "overview",
+               "--objective", "Trace a request", "--objective", "Find a handler") == 0
+    assert "learntour add how-a-request-is-handled" in capsys.readouterr().out
+    assert tour_json(fresh, "how-a-request-is-handled", ".learn/tours") == {
+        "$schema": "https://aka.ms/codetour-schema", "title": "How a request is handled",
+        "learning": {"id": "how-a-request-is-handled", "objectives": ["Trace a request", "Find a handler"],
+                     "prerequisites": ["overview"], "level": "beginner"},
+        "steps": []}
+
+
+def test_new_asks_for_what_is_missing(fresh, terminal, capsys):
+    run(fresh, "new", "Overview")
+    left = terminal("Trace a request", "Find a handler", "", "expert", "Beginner", "nope", "overview")
+    assert run(fresh, "new", "Requests") == 0
+    assert left == []
+    assert tour_json(fresh, "requests", ".learn/tours")["learning"] == {
+        "id": "requests", "objectives": ["Trace a request", "Find a handler"], "prerequisites": ["overview"],
+        "level": "beginner"}
+    # Values given as options are not asked for again.
+    left = terminal()
+    assert run(fresh, "new", "Third", "--objective", "x", "--level", "advanced", "--prerequisite", "overview") == 0
+
+
+def test_new_answers_can_be_blank(fresh, terminal):
+    terminal("", "")
+    assert run(fresh, "new", "Overview") == 0
+    assert tour_json(fresh, "overview", ".learn/tours")["learning"] == {"id": "overview"}
+
+
+@pytest.mark.parametrize("args,message", [
+    (["Overview"], "already exists"),
+    (["Other", "--id", "overview"], "already exists"),
+    (["Other", "--prerequisite", "nope"], "unknown prerequisite 'nope'; existing tours: overview"),
+    (["Other", "--id", "../evil"], "cannot be a tour id"),
+    (["???"], "choose one with --id"),
+    ([" "], "title is empty"),
+])
+def test_new_errors_write_nothing(fresh, capsys, args, message):
+    run(fresh, "new", "Overview")
+    assert run(fresh, "new", *args) == 1
+    assert message in capsys.readouterr().err
+    assert [p.name for p in (fresh / ".learn" / "tours").iterdir()] == ["overview.tour"]
+
+
+def test_new_uses_existing_codetour_folder(repo):
+    r, _ = repo
+    assert run(r, "new", "Third") == 0
+    assert (r / ".tours" / "third.tour").is_file() and not (r / ".learn").exists()
+
+
+def test_new_keeps_non_latin_titles(fresh):
+    assert run(fresh, "new", "Обзор проекта") == 0
+    assert (fresh / ".learn" / "tours" / "обзор-проекта.tour").is_file()
+
+
+def test_ctrl_c_writes_nothing(fresh, terminal, monkeypatch):
+    terminal()
+
+    def interrupt(prompt=""):
+        raise KeyboardInterrupt
+    monkeypatch.setattr("builtins.input", interrupt)
+    assert run(fresh, "new", "Overview") == 130
+    assert not (fresh / ".learn").exists()
+
+
+def test_add_is_reviewed_and_passes_check(fresh, capsys):
+    run(fresh, "new", "Overview", "--objective", "Name the parts")
+    assert run(fresh, "validate") == 1  # no steps yet
+    assert run(fresh, "add", "overview", "src/router.py", "Router.dispatch", "Requests enter here.",
+               "--checkpoint", "Where next?", "--answer", "The handler", "--fade", "2") == 0
+    head = git(fresh, "rev-parse", "HEAD")[:12]
+    assert f"added step 1 to overview.tour: src/router.py:12, reviewed at {head}" in capsys.readouterr().out
+    step = tour_json(fresh, "overview", ".learn/tours")["steps"][0]
+    assert step.pop("fingerprint")
+    assert step == {"file": "src/router.py", "line": 12, "description": "Requests enter here.",
+                    "anchor": {"symbol": "Router.dispatch"},
+                    "checkpoint": {"question": "Where next?", "answer": "The handler"}, "fade": 2, "reviewed": head}
+    assert run(fresh, "validate") == 0 and run(fresh, "check", "--strict") == 0
+
+
+def test_add_position(fresh):
+    run(fresh, "new", "Overview")
+    for symbol in ("Router", "serve"):
+        run(fresh, "add", "overview", "src/router.py", symbol, "x")
+    assert run(fresh, "add", "overview", "src/router.py", "TIMEOUT", "x", "--position", "1") == 0
+    steps = tour_json(fresh, "overview", ".learn/tours")["steps"]
+    assert [s["anchor"]["symbol"] for s in steps] == ["TIMEOUT", "Router", "serve"]
+
+
+def test_add_uncommitted_code_is_not_reviewed(fresh, capsys):
+    run(fresh, "new", "Overview")
+    # A change elsewhere in the file does not matter; a change to the symbol does.
+    changed = PY.replace("TIMEOUT = 30", "TIMEOUT = 60")
+    (fresh / "src" / "router.py").write_text(changed)
+    (fresh / "src" / "new.py").write_text("def f():\n    pass\n")
+    run(fresh, "add", "overview", "src/router.py", "serve", "x")
+    assert "not reviewed" not in capsys.readouterr().out
+    run(fresh, "add", "overview", "src/router.py", "TIMEOUT", "x")
+    assert "TIMEOUT has uncommitted changes" in capsys.readouterr().out
+    run(fresh, "add", "overview", "src/new.py", "f", "x")
+    out = capsys.readouterr().out
+    assert "f is not committed yet" in out and "learntour review overview --step 3" in out
+    assert ["reviewed" in s for s in tour_json(fresh, "overview", ".learn/tours")["steps"]] == [True, False, False]
+
+
+def test_add_before_the_first_commit(tmp_path, capsys):
+    git(tmp_path, "init", "-q")
+    (tmp_path / "a.py").write_text(PY)
+    run(tmp_path, "new", "Overview")
+    assert run(tmp_path, "add", "overview", "a.py", "serve", "x") == 0
+    assert "there is no commit yet" in capsys.readouterr().out
+
+
+def test_add_unreviewed(fresh, capsys):
+    run(fresh, "new", "Overview")
+    assert run(fresh, "add", "overview", "src/router.py", "serve", "generated", "--unreviewed") == 0
+    assert "once the explanation is confirmed" in capsys.readouterr().out
+    assert run(fresh, "check", "--strict") == 1
+
+
+def test_add_explanation_from_stdin_or_prompt(fresh, terminal, monkeypatch):
+    import io
+    run(fresh, "new", "Overview")
+    monkeypatch.setattr("sys.stdin", io.StringIO("Two\nlines\n"))
+    assert run(fresh, "add", "overview", "src/router.py", "serve", "-") == 0
+    terminal("Typed")
+    assert run(fresh, "add", "overview", "src/router.py", "serve") == 0
+    steps = tour_json(fresh, "overview", ".learn/tours")["steps"]
+    assert [s["description"] for s in steps] == ["Two\nlines", "Typed"]
+
+
+def test_add_file_relative_to_current_folder(fresh, monkeypatch):
+    run(fresh, "new", "Overview")
+    monkeypatch.chdir(fresh / "src")
+    assert lt.main(["add", "overview", "router.py", "serve", "x"]) == 0
+    assert lt.main(["add", "overview", "src/router.py", "serve", "x"]) == 0
+    assert lt.main(["add", "overview", str(fresh / "src" / "router.py"), "serve", "x"]) == 0
+    steps = tour_json(fresh, "overview", ".learn/tours")["steps"]
+    assert [s["file"] for s in steps] == ["src/router.py"] * 3
+
+
+@pytest.mark.parametrize("args,message", [
+    (["nope", "src/router.py", "serve", "x"], "no tour 'nope'; existing tours: overview"),
+    (["overview", "src/nope.py", "serve", "x"], "no file src/nope.py"),
+    (["overview", "../outside.py", "f", "x"], "no file ../outside.py"),
+    (["overview", "src/router.py", "nope", "x"], "symbol nope not found"),
+    (["overview", "notes.md", "nope", "x"], "symbols cannot be found in notes.md"),
+    (["overview", "src/router.py", "serve"], "explanation is empty"),
+    (["overview", "src/router.py", "serve", " "], "explanation is empty"),
+    (["overview", "src/router.py", "serve", "x", "--position", "3"], "from 1 to 1"),
+])
+def test_add_errors_write_nothing(fresh, capsys, args, message):
+    (fresh / "notes.md").write_text("# Notes\n")
+    (fresh.parent / "outside.py").write_text("def f(): pass\n")
+    run(fresh, "new", "Overview")
+    before = (fresh / ".learn" / "tours" / "overview.tour").read_text()
+    assert run(fresh, "add", *args) == 1
+    assert message in capsys.readouterr().err
+    assert (fresh / ".learn" / "tours" / "overview.tour").read_text() == before
+
+
+@pytest.mark.parametrize("options", [["--answer", "x"], ["--fade", "0"]])
+def test_add_rejects_bad_options(fresh, options):
+    run(fresh, "new", "Overview")
+    with pytest.raises(SystemExit):
+        run(fresh, "add", "overview", "src/router.py", "serve", "x", *options)
+
+
+# --------------------------------------------------------------------------
+# init
+# --------------------------------------------------------------------------
+def files(repo):
+    return {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*")
+            if p.is_file() and ".git" not in p.relative_to(repo).parts}
+
+
+def test_init_fresh_then_add_passes_check(fresh, capsys):
+    before = files(fresh)
+    assert run(fresh, "init") == 0
+    assert set(files(fresh)) - set(before) == {
+        ".learn/tours/overview.tour", ".github/workflows/learntour.yml", ".vscode/settings.json"}
+    assert json.loads((fresh / ".vscode" / "settings.json").read_text()) == {
+        "codetour.customTourDirectory": ".learn/tours"}
+    out = capsys.readouterr().out
+    assert "learntour add overview FILE SYMBOL" in out and "fails until" in out
+    assert run(fresh, "add", "overview", "src/router.py", "Router", "The router.") == 0
+    assert run(fresh, "validate") == 0 and run(fresh, "check", "--strict") == 0
+
+
+def test_init_twice_changes_nothing(fresh, capsys):
+    run(fresh, "init")
+    before = files(fresh)
+    assert run(fresh, "init") == 0
+    assert files(fresh) == before
+    assert "to do" not in capsys.readouterr().out
+
+
+def test_init_from_a_subfolder(fresh, monkeypatch):
+    monkeypatch.chdir(fresh / "src")
+    assert lt.main(["init"]) == 0
+    assert (fresh / ".learn" / "tours" / "overview.tour").is_file() and not (fresh / "src" / ".learn").exists()
+
+
+def test_init_never_edits_vscode_settings(fresh, capsys):
+    (fresh / ".vscode").mkdir()
+    settings = '{\n  // my comment\n  "editor.tabSize": 2,\n}\n'
+    (fresh / ".vscode" / "settings.json").write_text(settings)
+    (fresh / ".gitignore").write_text(".vscode/\n")
+    assert run(fresh, "init", "--no-ci") == 0
+    assert (fresh / ".vscode" / "settings.json").read_text() == settings
+    out = capsys.readouterr().out
+    assert '"codetour.customTourDirectory": ".learn/tours"' in out and "git ignores .vscode/settings.json" in out
+    assert not (fresh / ".github").exists() and "fails until" not in out
+
+
+@pytest.fixture
+def codetour(fresh):
+    """A repository with tours recorded by CodeTour, one of them already upgraded."""
+    (fresh / ".tours").mkdir()
+    for name, extra in (("intro", {}), ("done", {"learning": {"id": "finished"}})):
+        (fresh / ".tours" / f"{name}.tour").write_text(json.dumps(
+            {"title": name, "isPrimary": True, **extra, "steps": [{"file": "src/router.py", "line": 5,
+                                                                  "description": "d"}]}))
+    return fresh
+
+
+def test_init_leaves_codetour_tours_alone_without_agreement(codetour, terminal, capsys):
+    before = files(codetour)
+    assert run(codetour, "init", "--no-ci") == 0
+    terminal("")
+    assert run(codetour, "init", "--no-ci") == 0
+    assert files(codetour) == before  # in particular, no .learn/tours, which would hide .tours
+    assert "2 tours in .tours, 1 without" in capsys.readouterr().out
+
+
+def test_init_upgrades_codetour_tours_in_place(codetour, terminal):
+    terminal("y", "Find the router", "")
+    assert run(codetour, "init") == 0
+    intro = tour_json(codetour, "intro")
+    assert intro["learning"] == {"id": "intro", "objectives": ["Find the router"]}
+    assert intro["isPrimary"] and intro["steps"][0]["line"] == 5
+    assert tour_json(codetour, "done")["learning"] == {"id": "finished"}
+    assert not (codetour / ".vscode").exists()  # CodeTour finds .tours by itself
+    assert "--tours" not in (codetour / ".github" / "workflows" / "learntour.yml").read_text()
+
+
+def test_init_yes_does_not_ask(codetour):
+    assert run(codetour, "init", "--yes") == 0
+    assert tour_json(codetour, "intro")["learning"] == {"id": "intro"}
+
+
+def test_init_other_codetour_folder(codetour, capsys):
+    (codetour / ".github").mkdir()
+    (codetour / ".tours").rename(codetour / ".github" / "tours")
+    before = files(codetour)
+    assert run(codetour, "init") == 1
+    assert "learntour --tours .github/tours init" in capsys.readouterr().err
+    assert files(codetour) == before
+    assert run(codetour, "--tours", ".github/tours", "init") == 0
+    assert "learntour --tours .github/tours check" in (
+        codetour / ".github" / "workflows" / "learntour.yml").read_text()
+
+
+def test_init_outside_git(tmp_path, capsys):
+    assert run(tmp_path, "init") == 1
+    assert "git init" in capsys.readouterr().err and not list(tmp_path.iterdir())
+
+
+def test_init_package_in_a_larger_repository(fresh, capsys):
+    assert run(fresh / "src", "init") == 0
+    assert "learntour --repo src check" in capsys.readouterr().out
+    assert not (fresh / "src" / ".github").exists()
+
+
+def test_example_workflow_is_the_one_init_writes():
+    example = Path(__file__).resolve().parents[1] / "examples" / "ci" / "learntour.yml"
+    assert example.read_text(encoding="utf-8") == lt.ci_workflow()
+
+
+# --------------------------------------------------------------------------
+# GitHub annotations
+# --------------------------------------------------------------------------
+def test_github_format_prints_only_annotations(repo, capsys):
+    r, _ = repo
+    run(r, "review", "lifecycle")
+    (r / "src" / "app.ts").write_text(JS.replace("export function serve", "export function start"))
+    capsys.readouterr()
+    assert run(r, "check", "--format", "github") == 1
+    out = capsys.readouterr().out.splitlines()
+    # lifecycle 3 is broken, 4 has no anchor, overview 1 was never reviewed; the ok steps are not listed.
+    assert [line.split(" ")[0] for line in out] == ["::error", "::warning", "::warning"]
+    assert out[0].startswith("::error file=src/app.ts,line=17,title=LearnTour broken::lifecycle.tour step 3: ")
+
+
+def test_github_format_names_files_from_the_top_of_the_repository(repo, capsys):
+    r, _ = repo
+    run(r / "src", "new", "Pkg")
+    run(r / "src", "add", "pkg", "router.py", "serve", "x", "--unreviewed")
+    capsys.readouterr()
+    run(r / "src", "check", "--format", "github")
+    assert "file=src/router.py," in capsys.readouterr().out
+
+
+def test_annotation_escaping():
+    assert lt.annotation("error", "50%\nof a::b", file="a,b:c.py") == "::error file=a%2Cb%3Ac.py::50%25%0Aof a::b"

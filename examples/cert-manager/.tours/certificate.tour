@@ -1,0 +1,87 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Life of a Certificate",
+  "learning": {
+    "id": "certificate-lifecycle",
+    "objectives": [
+      "Trace a Certificate from creation to a ready, signed Secret",
+      "Name the controller responsible for each stage"
+    ],
+    "prerequisites": [
+      "overview"
+    ],
+    "level": "intermediate"
+  },
+  "steps": [
+    {
+      "file": "pkg/controller/certificates/trigger/trigger_controller.go",
+      "description": "Decides whether a Certificate needs to be issued or renewed, and sets its Issuing condition.",
+      "anchor": {
+        "symbol": "controller.ProcessItem"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "checkpoint": "What makes a Certificate due for renewal?",
+      "line": 150
+    },
+    {
+      "file": "pkg/controller/certificates/keymanager/keymanager_controller.go",
+      "description": "Generates the next private key and stores it in a temporary Secret.",
+      "anchor": {
+        "symbol": "controller.ProcessItem"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 1,
+      "line": 142
+    },
+    {
+      "file": "pkg/controller/certificates/requestmanager/requestmanager_controller.go",
+      "description": "Creates the CertificateRequest for the next revision, signed with the new key.",
+      "anchor": {
+        "symbol": "controller.createNewCertificateRequest"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 2,
+      "line": 359
+    },
+    {
+      "file": "pkg/controller/certificaterequests/sync.go",
+      "description": "Shared reconciliation for CertificateRequests: checks approval, then hands signing to the issuer-specific implementation.",
+      "anchor": {
+        "symbol": "Controller.Sync"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "checkpoint": "Where is a request's approval checked before signing?",
+      "line": 42
+    },
+    {
+      "file": "pkg/controller/certificaterequests/selfsigned/selfsigned.go",
+      "description": "The simplest issuer: signs the request with its own private key.",
+      "anchor": {
+        "symbol": "SelfSigned.Sign"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 2,
+      "line": 118
+    },
+    {
+      "file": "pkg/controller/certificates/issuing/issuing_controller.go",
+      "description": "Writes the signed certificate and the private key into the target Secret.",
+      "anchor": {
+        "symbol": "controller.issueCertificate"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 2,
+      "line": 390
+    },
+    {
+      "file": "pkg/controller/certificates/readiness/readiness_controller.go",
+      "description": "Evaluates the policy chain and sets the Certificate's Ready condition.",
+      "anchor": {
+        "symbol": "controller.ProcessItem"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 3,
+      "line": 146
+    }
+  ]
+}

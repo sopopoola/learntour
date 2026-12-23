@@ -1,0 +1,32 @@
+# Reusable GitHub Action: check a repository's tours on every pull request.
+#   - uses: actions/checkout@v7
+#     with: { fetch-depth: 0 }
+#   - uses: sopopoola/learntour@v0.1
+name: LearnTour check
+description: Validate learning-aware code tours and check them against the code.
+branding: { icon: book-open, color: blue }
+inputs:
+  tours:
+    description: Tour folder (default .learn/tours if it exists, else .tours)
+    required: false
+    default: ""
+  strict:
+    description: Also fail on stale or unreviewed steps
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with: { python-version: "3.12" }
+    - shell: bash
+      env:
+        TOURS: ${{ inputs.tours }}
+        STRICT: ${{ inputs.strict }}
+      run: |
+        args=()
+        [ -n "$TOURS" ] && args+=(--tours "$TOURS")
+        python "$GITHUB_ACTION_PATH/src/learntour.py" "${args[@]}" validate
+        check=(check --format github)
+        [ "$STRICT" = "true" ] && check+=(--strict)
+        python "$GITHUB_ACTION_PATH/src/learntour.py" "${args[@]}" "${check[@]}"

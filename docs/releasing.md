@@ -1,0 +1,36 @@
+# Releasing LearnTour
+
+Pushing a version tag builds the package, tests it, and publishes it to PyPI
+([release.yml](../.github/workflows/release.yml)).
+
+## Once, before the first release
+
+1. On PyPI, open **Publishing** in your account sidebar and add a pending GitHub
+   publisher: project `learntour`, owner `sopopoola`, repository `learntour`,
+   workflow `release.yml`, environment `pypi`. This does not reserve the name;
+   the first release does.
+2. On GitHub, create an environment called `pypi` in the repository settings. Add
+   yourself as a required reviewer to confirm each release by hand.
+
+## Every release
+
+1. Set `VERSION` in `src/learntour.py`, for example to `0.1.0`. The package and
+   the workflow that `learntour init` writes both take their version from it.
+2. In `CHANGELOG.md`, set the release date.
+3. Commit, wait for the tests, then tag:
+
+   ```
+   git tag v0.1.0 && git push origin main v0.1.0
+   ```
+
+4. Move the tag that the GitHub Action is used by:
+
+   ```
+   git tag -f v0.1 && git push -f origin v0.1
+   ```
+
+5. Set `VERSION` to the next development version, for example `0.2.0.dev0`.
+
+When the minor version changes, also update the `sopopoola/learntour@v0.1` examples in
+`README.md` and `action.yml`, and regenerate `examples/ci/learntour.yml`; a test
+fails until it matches.

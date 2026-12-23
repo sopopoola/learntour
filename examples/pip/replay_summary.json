@@ -1,0 +1,21 @@
+{
+  "commits_replayed": 300,
+  "steps": 10,
+  "steps_flagged": 8,
+  "flagged_stale_first": 8,
+  "flagged_broken_first": 0,
+  "final_status": {
+    "drift": 2,
+    "stale": 8
+  },
+  "first_flag_commit_index": {
+    "install.tour#1": 8,
+    "install.tour#2": 12,
+    "install.tour#3": 8,
+    "install.tour#5": 8,
+    "install.tour#6": 12,
+    "install.tour#7": 233,
+    "overview.tour#1": 53,
+    "overview.tour#2": 44
+  }
+}

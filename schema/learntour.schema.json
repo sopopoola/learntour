@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "learntour.schema.json",
+  "title": "LearnTour: a CodeTour tour with learning metadata",
+  "description": "Every field CodeTour defines is allowed unchanged; LearnTour adds 'learning' on the tour and five fields on steps.",
+  "type": "object",
+  "required": ["title", "steps"],
+  "properties": {
+    "title": {"type": "string"},
+    "description": {"type": "string"},
+    "learning": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "description": "Stable identifier used by prerequisites; defaults to the file name."},
+        "objectives": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "prerequisites": {"type": "array", "items": {"type": "string"}},
+        "level": {"enum": ["beginner", "intermediate", "advanced"]}
+      },
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {"type": "string"},
+          "line": {"type": "integer", "minimum": 1},
+          "description": {"type": "string"},
+          "anchor": {
+            "type": "object",
+            "required": ["symbol"],
+            "properties": {"symbol": {"type": "string", "description": "Dotted name, e.g. Router.dispatch."}},
+            "additionalProperties": false
+          },
+          "checkpoint": {
+            "oneOf": [
+              {"type": "string"},
+              {"type": "object", "required": ["question"],
+               "properties": {"question": {"type": "string"}, "answer": {"type": "string"}},
+               "additionalProperties": false}
+            ]
+          },
+          "fade": {"type": "integer", "minimum": 1,
+                   "description": "Learners who have passed this many checkpoints see a prompt instead of the explanation."},
+          "reviewed": {"type": "string", "pattern": "^[0-9a-f]{7,40}$",
+                       "description": "Commit at which a maintainer last confirmed this step matches the code."},
+          "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{40}$",
+                          "description": "Hash of the anchored code when it was reviewed; written by LearnTour."}
+        },
+        "dependencies": {"anchor": ["file"]}
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "repo": "pypa/pip",
+    "lang": "Python",
+    "group": "invested",
+    "commits": 300,
+    "steps": 10,
+    "flagged": 8,
+    "broken_final": 0,
+    "stale_final": 8,
+    "median_days": 26.0,
+    "flag_commits": 5,
+    "pct_commits_flagging": 1.7
+  },
+  {
+    "repo": "getzola/zola",
+    "lang": "Rust",
+    "group": "not invested",
+    "commits": 159,
+    "steps": 11,
+    "flagged": 10,
+    "broken_final": 2,
+    "stale_final": 8,
+    "median_days": 206.0,
+    "flag_commits": 2,
+    "pct_commits_flagging": 1.3
+  },
+  {
+    "repo": "cert-manager/cert-manager",
+    "lang": "Go",
+    "group": "invested",
+    "commits": 681,
+    "steps": 10,
+    "flagged": 6,
+    "broken_final": 0,
+    "stale_final": 6,
+    "median_days": 123.5,
+    "flag_commits": 6,
+    "pct_commits_flagging": 0.9
+  }
+]

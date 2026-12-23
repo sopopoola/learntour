@@ -1,0 +1,54 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "How zola is organized",
+  "learning": {
+    "id": "overview",
+    "objectives": [
+      "Name zola's main components",
+      "Follow a command from the CLI to the Site"
+    ],
+    "level": "beginner"
+  },
+  "steps": [
+    {
+      "file": "src/main.rs",
+      "description": "Entry point: parses the command line and dispatches to build, serve, init, or check.",
+      "anchor": {
+        "symbol": "main"
+      },
+      "reviewed": "50bf331244a3",
+      "checkpoint": "Which function handles `zola build`?",
+      "line": 43
+    },
+    {
+      "file": "src/cmd/build.rs",
+      "description": "The build command creates a Site, loads the content, and writes the output.",
+      "anchor": {
+        "symbol": "build"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 2,
+      "line": 8
+    },
+    {
+      "file": "components/site/src/lib.rs",
+      "description": "A Site holds the configuration, the templates, and the content library; new() sets them up.",
+      "anchor": {
+        "symbol": "Site.new"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 2,
+      "line": 78
+    },
+    {
+      "file": "components/config/src/config/mod.rs",
+      "description": "Parses config.toml into a Config, applying defaults and validation.",
+      "anchor": {
+        "symbol": "Config.parse"
+      },
+      "reviewed": "50bf331244a3",
+      "checkpoint": "Where would you add a new configuration option?",
+      "line": 142
+    }
+  ]
+}

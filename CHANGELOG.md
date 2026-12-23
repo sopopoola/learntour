@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.1.0 (2026-12-23)
+
+First public release.
+
+- Tour format: CodeTour tours plus `learning` metadata (objectives, prerequisites,
+  level) and step fields `anchor`, `checkpoint`, `fade`, `reviewed`, and
+  `fingerprint`.
+- Create tours: `init` sets up a repository and can add learning metadata to
+  existing CodeTour tours; `new` creates a tour; `add` adds a step and marks it as
+  reviewed.
+- Keep them current: `validate`, `check`, `sync`, and `review`. Reviews survive
+  squash and rebase merges.
+- `render` adapts tours to a learner, and `replay` shows how a tour would have aged.
+- Symbol anchors for Python, JavaScript/TypeScript, Java, Go, and Rust.
+- GitHub annotations (`check --format github`), a reusable action, and a workflow template.
+- Examples: tours for pip, zola, and cert-manager, with a year-long replay and
+  judgments of every flag.

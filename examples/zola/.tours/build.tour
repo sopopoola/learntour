@@ -1,0 +1,86 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Life of zola build",
+  "learning": {
+    "id": "build-lifecycle",
+    "objectives": [
+      "Trace a Markdown file from disk to rendered HTML"
+    ],
+    "prerequisites": [
+      "overview"
+    ],
+    "level": "intermediate"
+  },
+  "steps": [
+    {
+      "file": "components/site/src/lib.rs",
+      "description": "Walks the content directory, parsing every section and page into the library.",
+      "anchor": {
+        "symbol": "Site.load"
+      },
+      "reviewed": "50bf331244a3",
+      "checkpoint": "Which is loaded first, sections or pages?",
+      "line": 185
+    },
+    {
+      "file": "components/content/src/page.rs",
+      "description": "Splits front matter from Markdown and computes the page's path and permalink.",
+      "anchor": {
+        "symbol": "Page.parse"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 1,
+      "line": 97
+    },
+    {
+      "file": "components/content/src/library.rs",
+      "description": "Links pages to their parent sections and sorts them.",
+      "anchor": {
+        "symbol": "Library.populate_sections"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 2,
+      "line": 215
+    },
+    {
+      "file": "components/site/src/lib.rs",
+      "description": "Renders the Markdown of every page and section to HTML.",
+      "anchor": {
+        "symbol": "Site.render_markdown"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 2,
+      "line": 434
+    },
+    {
+      "file": "components/markdown/src/markdown.rs",
+      "description": "The Markdown renderer: shortcodes, code highlighting, heading anchors, and internal links.",
+      "anchor": {
+        "symbol": "markdown_to_html"
+      },
+      "reviewed": "50bf331244a3",
+      "checkpoint": "Where are internal @/ links resolved?",
+      "line": 402
+    },
+    {
+      "file": "components/content/src/page.rs",
+      "description": "Applies the page's template to produce the final HTML.",
+      "anchor": {
+        "symbol": "Page.render_html"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 3,
+      "line": 241
+    },
+    {
+      "file": "components/site/src/lib.rs",
+      "description": "Writes everything to the output directory: pages, sections, taxonomies, feeds, and the sitemap.",
+      "anchor": {
+        "symbol": "Site.build"
+      },
+      "reviewed": "50bf331244a3",
+      "fade": 3,
+      "line": 733
+    }
+  ]
+}

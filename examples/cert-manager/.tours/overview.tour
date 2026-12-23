@@ -1,0 +1,44 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "How the cert-manager controller starts",
+  "learning": {
+    "id": "overview",
+    "objectives": [
+      "Find where the controller process starts",
+      "Explain how individual controllers are registered and run"
+    ],
+    "level": "beginner"
+  },
+  "steps": [
+    {
+      "file": "cmd/controller/main.go",
+      "description": "Entry point of the controller binary: builds the command and runs it.",
+      "anchor": {
+        "symbol": "main"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 2,
+      "line": 28
+    },
+    {
+      "file": "cmd/controller/app/controller.go",
+      "description": "Builds the shared context and informers, then starts every enabled controller, behind leader election.",
+      "anchor": {
+        "symbol": "Run"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "checkpoint": "How does cert-manager decide which controllers to start?",
+      "line": 66
+    },
+    {
+      "file": "pkg/controller/certificates/trigger/trigger_controller.go",
+      "description": "Each controller registers itself with a work queue and the informers it watches; this pattern repeats in every controller.",
+      "anchor": {
+        "symbol": "controllerWrapper.Register"
+      },
+      "reviewed": "3ecbe297f0d1",
+      "fade": 1,
+      "line": 362
+    }
+  ]
+}

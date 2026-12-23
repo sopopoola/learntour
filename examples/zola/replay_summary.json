@@ -1,0 +1,24 @@
+{
+  "commits_replayed": 159,
+  "steps": 11,
+  "steps_flagged": 10,
+  "flagged_stale_first": 9,
+  "flagged_broken_first": 1,
+  "final_status": {
+    "ok": 1,
+    "stale": 8,
+    "broken": 2
+  },
+  "first_flag_commit_index": {
+    "build.tour#1": 21,
+    "build.tour#2": 21,
+    "build.tour#3": 75,
+    "build.tour#4": 75,
+    "build.tour#5": 21,
+    "build.tour#6": 75,
+    "build.tour#7": 75,
+    "overview.tour#1": 21,
+    "overview.tour#3": 75,
+    "overview.tour#4": 21
+  }
+}

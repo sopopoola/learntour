@@ -1,0 +1,20 @@
+# Check code tours on every pull request, like tests.
+# Broken steps (missing file or symbol) fail the build; changed steps appear as
+# warnings on the pull request. Add --strict to 'check' to fail on those too.
+name: learntour
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  tours:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the 'reviewed' commits must be available
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "learntour==0.1.*"
+      - run: learntour validate
+      - run: learntour check --format github

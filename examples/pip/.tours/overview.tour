@@ -1,0 +1,44 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "How pip is organized",
+  "learning": {
+    "id": "overview",
+    "objectives": [
+      "Find where a pip command starts",
+      "Name the layers a command passes through"
+    ],
+    "level": "beginner"
+  },
+  "steps": [
+    {
+      "file": "src/pip/_internal/cli/main.py",
+      "description": "Every pip invocation starts here: parse the command name, then hand off to a Command subclass.",
+      "anchor": {
+        "symbol": "main"
+      },
+      "reviewed": "ed055186f3a4",
+      "checkpoint": "Which module maps a command name to its class?",
+      "line": 47
+    },
+    {
+      "file": "src/pip/_internal/network/session.py",
+      "description": "All network access goes through this requests session subclass (retries, caching, trusted hosts).",
+      "anchor": {
+        "symbol": "PipSession"
+      },
+      "reviewed": "ed055186f3a4",
+      "fade": 2,
+      "line": 325
+    },
+    {
+      "file": "src/pip/_internal/cache.py",
+      "description": "Built wheels are cached; this is where a cached wheel is looked up.",
+      "anchor": {
+        "symbol": "WheelCache.get"
+      },
+      "reviewed": "ed055186f3a4",
+      "fade": 2,
+      "line": 227
+    }
+  ]
+}

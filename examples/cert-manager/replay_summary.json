@@ -1,0 +1,20 @@
+{
+  "commits_replayed": 681,
+  "steps": 10,
+  "steps_flagged": 6,
+  "flagged_stale_first": 6,
+  "flagged_broken_first": 0,
+  "final_status": {
+    "ok": 1,
+    "drift": 3,
+    "stale": 6
+  },
+  "first_flag_commit_index": {
+    "certificate.tour#1": 128,
+    "certificate.tour#2": 278,
+    "certificate.tour#3": 352,
+    "certificate.tour#4": 26,
+    "certificate.tour#7": 291,
+    "overview.tour#2": 32
+  }
+}
