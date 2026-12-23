@@ -29,6 +29,7 @@ their repository. Its main parts:
 | `validate()` | Structure, prerequisites, and reviewed commits |
 | `init()`, `CI_WORKFLOW` | Set up a repository. After changing the workflow, update `examples/ci/learntour.yml` to match |
 | `new_tour()`, `add_step()`, `ask()` | Create tours and steps; prompts appear only in a terminal |
+| `enclosing_symbol()`, `suggest_anchors()` | Find the symbol around a line, and propose anchors for steps without one |
 | `render()` | Learner-adapted CodeTour files (fading, ordering) |
 | `replay()` | Run the check over history, for evaluation |
 | `main()` | The command line |

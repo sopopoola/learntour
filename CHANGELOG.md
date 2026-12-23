@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `suggest-anchors` proposes a symbol anchor for each step that has only a line
+  number, using the code the line was recorded for. `--apply` adds them.
 - Fixed: an anchor to a Java class that declares a constructor, such as `Router`,
   resolved to the constructor, so `check` missed changes to the rest of the class.
   It now resolves to the class; use `Router.Router` for the constructor. Java types
