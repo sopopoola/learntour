@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install "learntour==0.1.*"
+      - run: pip install "learntour==0.2.*"
       - run: learntour validate
       - run: learntour check --format github
