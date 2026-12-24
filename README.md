@@ -162,8 +162,8 @@ warning on the changed lines. They update the explanation if needed, then run
 
 A `stale` warning means *re-read this step*, not *this step is wrong*: in our
 evaluation most changed code still matched its explanation
-([docs/evaluation.md](https://github.com/sopopoola/learntour/blob/main/docs/evaluation.md)). A `broken` step always needs
-rewriting.
+([docs/evaluation.md](https://github.com/sopopoola/learntour/blob/main/docs/evaluation.md)). A `broken` step always needs a
+fix. `learntour explain STATUS` says what to do about each status.
 
 ## Commands
 
@@ -175,6 +175,7 @@ rewriting.
 | `list [--format text\|json]` | Shows tours in prerequisite order with their level, objectives, and how many steps have each status. Always exits 0 when there are tours; use `check` to fail a build |
 | `validate` | Checks structure, prerequisites (including cycles), and that `reviewed` commits exist |
 | `check [--strict] [--format text\|github\|json]` | Compares every step with the code. `github` prints only workflow annotations |
+| `explain [STATUS]` | Says what a status that `check` reports means and what to do about it. Without a status, lists them all |
 | `suggest-anchors [TOUR] [--step N] [--apply]` | Proposes a symbol anchor for each step that has only a line number. Changes nothing without `--apply` |
 | `sync` | Updates CodeTour `line` fields from anchors |
 | `review TOUR [--step N] [--at REV]` | Records that steps were reviewed |

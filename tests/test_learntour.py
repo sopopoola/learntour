@@ -1174,6 +1174,65 @@ def test_list_without_tours(fresh, capsys):
 
 
 # --------------------------------------------------------------------------
+# explain
+# --------------------------------------------------------------------------
+def test_explain_one_status(capsys):
+    assert lt.main(["explain", "stale"]) == 0
+    assert capsys.readouterr().out == """\
+stale: the code this step explains changed after the step was last reviewed.
+
+The explanation may still be right. Most changed code still matches its
+explanation, so treat this as a prompt to re-read, not as an error.
+
+What to do:
+  1. Read the step next to the current code.
+  2. Update the explanation in the tour file if it no longer fits.
+  3. Record the review: learntour review TOUR --step N
+
+In check: a warning. Fails with --strict.
+"""
+
+
+def test_explain_covers_every_status_from_least_to_most_serious(capsys):
+    assert lt.main(["explain"]) == 0
+    out = capsys.readouterr().out
+    assert [line.split()[0] for line in out.split("\n\n")[0].splitlines()] == list(lt.SEVERITY)
+    assert out.endswith("\nnext: learntour explain STATUS\n")
+    for status in lt.SEVERITY:
+        assert lt.main(["explain", status]) == 0
+        out = capsys.readouterr().out
+        assert out.startswith(f"{status}: ") and "\nWhat to do:" in out and "\nIn check: " in out
+
+
+@pytest.mark.parametrize("status", lt.SEVERITY)
+def test_explain_says_what_check_does(status, monkeypatch, repo, capsys):
+    r, _ = repo
+    monkeypatch.setattr("learntour.cli.check_tours", lambda *_: [
+        {"tour": "t.tour", "step": 1, "file": "", "line": None, "status": status, "message": ""}])
+    fails, fails_strict = run(r, "check") == 1, run(r, "check", "--strict") == 1
+    capsys.readouterr()
+    run(r, "check", "--format", "github")
+    warns = capsys.readouterr().out.startswith("::warning")
+    lt.main(["explain", status])
+    effect = capsys.readouterr().out.split("In check: ")[1]
+    assert effect.startswith("fails.") == fails
+    assert ("--strict" in effect) == (fails_strict and not fails)
+    assert effect.startswith("a warning.") == warns
+
+
+def test_explain_works_outside_a_repository(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("learntour.cli.find_root", lambda: pytest.fail("looked for a repository"))
+    assert lt.main(["explain", "broken"]) == 0
+
+
+def test_explain_unknown_status(capsys):
+    with pytest.raises(SystemExit) as exc:
+        lt.main(["explain", "rotten"])
+    assert exc.value.code == 2 and "unreviewed" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------------
 # Ways to run it
 # --------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parents[1]

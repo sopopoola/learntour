@@ -1,7 +1,7 @@
 # Roadmap
 
 LearnTour can create tours from the command line (`init`, `new`, `add`), upgrade
-existing CodeTour tours (`suggest-anchors`), show them in order (`list`), and check them against the code. The next
+existing CodeTour tours (`suggest-anchors`), show them in order (`list`), and check them against the code (`check`, `explain`). The next
 releases make starting easier still, make the check more precise, and grow `.learn/` beyond tours.
 Each item below is sized to become one or a few issues; items marked
 **good first issue** need no knowledge of the internals.
@@ -13,7 +13,6 @@ without writing JSON by hand.
 
 | Feature | What it does | Why |
 |---|---|---|
-| `learntour explain STATUS` | Prints what a status means and what to do about it | **good first issue** |
 | Tagged GitHub Action | `uses: sopopoola/learntour@v0` with documented inputs | One-line CI setup |
 | Pre-commit hook | Runs `check` before each commit | Catch broken steps before pushing. **good first issue** |
 | Documentation site | Tutorial, format reference, recipes ("tour for a new contributor", "tour of a single request") | Lower the barrier for maintainers |

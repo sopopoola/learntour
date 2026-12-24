@@ -35,6 +35,7 @@ users can put in their repository; each release includes it.
 | | `render()` | Learner-adapted CodeTour files (fading, ordering) |
 | `author.py` | `init()`, `CI_WORKFLOW` | Set up a repository. After changing the workflow, update `examples/ci/learntour.yml` to match |
 | | `new_tour()`, `add_step()`, `ask()` | Create tours and steps; prompts appear only in a terminal |
+| `explain.py` | `STATUSES`, `explain_status()` | What each status means and what to do about it. Update it when `check` changes |
 | `suggest.py` | `suggest_anchors()` | Propose anchors for steps without one |
 | `cli.py` | `main()` | The command line |
 

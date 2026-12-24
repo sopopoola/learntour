@@ -115,6 +115,8 @@ stale.
 
 ## Step statuses
 
+`learntour explain STATUS` says what to do about each one.
+
 | Status | Meaning | `check` |
 |---|---|---|
 | `ok` | Anchored code unchanged since review | passes |

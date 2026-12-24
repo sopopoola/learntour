@@ -30,6 +30,7 @@ Commands:
   list       show tours in prerequisite order, with objectives and status counts
   validate   check tour structure, prerequisites, and reviewed commits
   check      compare every step with the code; for CI (exit 1 on broken steps)
+  explain    say what a status of check means and what to do about it
   suggest-anchors  propose anchors for steps that have only a line number
   sync       update CodeTour "line" fields from anchors
   review     mark steps as reviewed at a commit, after updating their explanations
@@ -48,6 +49,7 @@ from pathlib import Path
 from . import VERSION
 from .author import add_step, init, new_tour
 from .check import check_tours, list_tours, mark_reviewed, replay, report
+from .explain import STATUSES, explain_status
 from .git import Git, Reader, find_root
 from .suggest import suggest_anchors
 from .symbols import resolve
@@ -112,6 +114,10 @@ def run_command(argv):
     c = sub.add_parser("check", help="compare steps with the code (for CI)")
     c.add_argument("--format", choices=["text", "text-all", "github", "json"], default="text")
     c.add_argument("--strict", action="store_true", help="also fail on stale or unreviewed steps")
+    ex = sub.add_parser("explain", help="say what a status means and what to do about it",
+                        description="Say what a status that 'check' reports means, and what to do about it. "
+                        "Without a status, list them all.")
+    ex.add_argument("status", nargs="?", choices=STATUSES, metavar="STATUS", help=", ".join(STATUSES))
     sg = sub.add_parser("suggest-anchors", help="propose anchors for steps that have only a line number",
                         description="For each step with only a line number, propose the innermost symbol around that "
                         "line, in the code the line was recorded for. Changes nothing without --apply.")
@@ -139,6 +145,10 @@ def run_command(argv):
 
     if args.cmd == "suggest-anchors" and args.step and not args.tour:
         sg.error("--step needs a tour")
+
+    if args.cmd == "explain":  # needs no repository
+        explain_status(args.status)
+        return 0
 
     args.repo = args.repo or find_root()
     git = Git(args.repo)
