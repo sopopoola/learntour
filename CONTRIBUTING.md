@@ -87,9 +87,6 @@ Keep each pull request to one change, describe what it fixes or adds, and link
 the issue. By contributing, you agree that your contribution is licensed under
 the project's MIT license.
 
-Maintainers: [docs/releasing.md](docs/releasing.md) describes how to publish a
-release.
-
 ## Code of conduct
 
 This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -5,6 +5,7 @@ site_url: https://sopopoola.github.io/learntour/
 repo_url: https://github.com/sopopoola/learntour
 repo_name: sopopoola/learntour
 edit_uri: edit/main/docs/
+# A maintainer's own notes, which are not in git
 exclude_docs: |
   releasing.md
 theme:

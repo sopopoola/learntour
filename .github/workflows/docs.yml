@@ -1,5 +1,6 @@
 # Publishes the documentation site, https://sopopoola.github.io/learntour/. release.yml runs this for
-# each release. To correct a page in between, run it by hand: see docs/releasing.md.
+# each release. To correct a page in between, run it by hand
+# from the Actions page. It publishes the pages as they are on the branch you pick.
 name: docs
 on:
   workflow_call:

@@ -8,3 +8,4 @@ dist/
 .tours-rendered/
 /replay.csv
 /site/
+/docs/releasing.md

@@ -1,5 +1,5 @@
 # Publishes to PyPI and the documentation site, and adds learntour.pyz to the GitHub release, when a
-# version tag such as v0.1.0 is pushed. See docs/releasing.md.
+# version tag such as v0.1.0 is pushed.
 # The pattern does not match v0, which the action-tag job moves to point the action at the release.
 name: release
 on:
