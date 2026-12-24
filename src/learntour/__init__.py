@@ -8,6 +8,7 @@ from .check import (  # noqa: E402,F401
     SEVERITY, annotation, change_size, check_step, check_tours, count_statuses, fingerprint, list_tours,
     mark_reviewed, overview, replay, report)
 from .cli import _entry, fail, main, run_command  # noqa: E402,F401
+from .explain import STATUSES, explain_status  # noqa: E402,F401
 from .git import Git, Reader, find_root  # noqa: E402,F401
 from .suggest import recorded_at, suggest_anchor, suggest_anchors, tour_history  # noqa: E402,F401
 from .symbols import (  # noqa: E402,F401
