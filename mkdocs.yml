@@ -1,0 +1,44 @@
+# The documentation site, built from docs/ with Zensical: see CONTRIBUTING.md.
+site_name: LearnTour
+site_description: Code tours that newcomers can learn from, checked against the code like tests.
+site_url: https://sopopoola.github.io/learntour/
+repo_url: https://github.com/sopopoola/learntour
+repo_name: sopopoola/learntour
+edit_uri: edit/main/docs/
+# A maintainer's own notes, which are not in git
+exclude_docs: |
+  releasing.md
+theme:
+  name: material
+  font: false   # Google Fonts would tell Google who reads the site
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.footer
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle: { icon: material/weather-sunny, name: Light mode }
+markdown_extensions:
+  - tables
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc: { permalink: true }
+nav:
+  - Home: index.md
+  - Your first tour: first-tour.md
+  - Recipes:
+      - A tour for new contributors: recipes/new-contributors.md
+      - A tour of a single request: recipes/single-request.md
+      - Upgrade CodeTour tours: recipes/upgrade-codetour.md
+      - Keep tours current: recipes/keep-current.md
+  - Reference:
+      - Commands: commands.md
+      - Statuses: statuses.md
+      - Tour format: format.md
+  - How tours age: evaluation.md

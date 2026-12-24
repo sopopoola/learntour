@@ -51,3 +51,13 @@ jobs:
         run: |
           test "${{ steps.broken.outcome }}" = failure
           test "$(command -v python3)" = "$PYTHON_BEFORE"
+  docs:
+    # Fails on broken links. docs.yml publishes the site.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[docs]"
+      - run: zensical build --strict

@@ -3,7 +3,7 @@
 We wrote two tours each for three open-source projects, reviewed them at the
 last commit before 1 October 2025, and replayed `learntour check` over every
 first-parent commit up to late September 2026. The tours and results are in
-[`examples/`](../examples/).
+[`examples/`](https://github.com/sopopoola/learntour/tree/main/examples).
 
 ## How often the check fires
 
@@ -22,7 +22,7 @@ pull request in a hundred. Each replay took under 30 seconds.
 
 For each of the 24 flagged steps, we compared the explanation with the code
 change, both when the step was first flagged and at the end of the year
-([`examples/flag_judgments.csv`](../examples/flag_judgments.csv), judged by one
+([`examples/flag_judgments.csv`](https://github.com/sopopoola/learntour/blob/main/examples/flag_judgments.csv), judged by one
 author).
 
 | Signal | Steps | Explanation had to be rewritten |

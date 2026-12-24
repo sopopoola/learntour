@@ -42,6 +42,26 @@ users can put in their repository; each release includes it.
 `action.yml` is the GitHub Action, and `tools/action.sh` is what it runs. The `action`
 job in `.github/workflows/ci.yml` tries it on GitHub.
 
+## Documentation
+
+`docs/` is the source of the [documentation site](https://sopopoola.github.io/learntour/),
+and `mkdocs.yml` is its menu. To see your changes, with Python 3.11 or later:
+
+```
+pip install -e ".[docs]"
+zensical serve
+```
+
+CI builds the site and fails on broken links. `tests/test_docs.py` also checks that:
+
+- every command in the documentation has valid arguments
+- `docs/commands.md` and `docs/statuses.md` cover every command, option, and status
+- the examples in `docs/first-tour.md` and `docs/recipes/upgrade-codetour.md` print what
+  the page says. The test creates each file that has a `title` and runs each `console`
+  block, in order
+
+The site is published with each release, so it describes the released version.
+
 ## Guidelines
 
 - **Keep the core dependency-free.** Optional features (parsers, bots, AI) go
@@ -66,9 +86,6 @@ job in `.github/workflows/ci.yml` tries it on GitHub.
 Keep each pull request to one change, describe what it fixes or adds, and link
 the issue. By contributing, you agree that your contribution is licensed under
 the project's MIT license.
-
-Maintainers: [docs/releasing.md](docs/releasing.md) describes how to publish a
-release.
 
 ## Code of conduct
 

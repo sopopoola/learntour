@@ -1,4 +1,4 @@
-# For the pre-commit tool (https://pre-commit.com). See "Before each commit" in README.md.
+# For the pre-commit tool (https://pre-commit.com). See docs/recipes/keep-current.md.
 - id: learntour
   name: learntour check
   description: Stop a commit that breaks a step of a code tour.
