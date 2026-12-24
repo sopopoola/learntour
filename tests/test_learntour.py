@@ -810,6 +810,13 @@ def test_example_workflow_is_the_one_init_writes():
     assert example.read_text(encoding="utf-8") == lt.ci_workflow()
 
 
+@pytest.mark.parametrize("version, installs", [
+    ("0.3.0", "==0.3.*"), ("0.3.1.dev0", "==0.3.*"), ("0.3.0.dev0", "==0.2.*"), ("1.0.0.dev0", "<1")])
+def test_workflow_installs_a_version_that_is_released(monkeypatch, version, installs):
+    monkeypatch.setattr("learntour.author.VERSION", version)
+    assert f'pip install "learntour{installs}"' in lt.ci_workflow()
+
+
 # --------------------------------------------------------------------------
 # GitHub annotations
 # --------------------------------------------------------------------------

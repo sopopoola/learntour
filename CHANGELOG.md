@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `init` run from a development version wrote a workflow that installs a
+  version that is not on PyPI yet. It now installs the newest released one.
+
 ## 0.2.0 (2026-12-24)
 
 - A [documentation site](https://sopopoola.github.io/learntour/) with a tutorial,

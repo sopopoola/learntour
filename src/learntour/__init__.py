@@ -1,5 +1,5 @@
 """LearnTour: learning-aware code tours that co-evolve with the code. See cli.py for the commands."""
-VERSION = "0.2.0"  # defined before the imports below, which use it
+VERSION = "0.3.0.dev0"  # defined before the imports below, which use it
 
 from .author import (  # noqa: E402,F401
     CI_WORKFLOW, CODETOUR_DIRS, add_step, ask, ask_objectives, ci_workflow, init, init_vscode, interactive,
