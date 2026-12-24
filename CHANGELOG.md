@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-24)
 
 - A [documentation site](https://sopopoola.github.io/learntour/) with a tutorial,
   recipes, and a reference. The README is now a short introduction that links to it.
