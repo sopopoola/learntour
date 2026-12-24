@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -1267,3 +1268,57 @@ def test_modules_do_not_depend_on_import_order(tmp_path):
     for module in sorted(p.stem for p in (ROOT / "src" / "learntour").glob("[a-z]*.py")):
         result = python("-c", f"import learntour.{module}", cwd=tmp_path, PYTHONPATH=str(ROOT / "src"))
         assert result.returncode == 0, result.stderr
+
+
+# --------------------------------------------------------------------------
+# Pre-commit hook
+# --------------------------------------------------------------------------
+@pytest.fixture
+def hooked(fresh, monkeypatch):
+    """A repository with a reviewed tour that runs the hook of .pre-commit-hooks.yaml before each commit."""
+    (fresh / "src" / "router.py").write_text("def route():\n    return 1\n\n\ndef serve():\n    return 2\n")
+    commit(fresh, "code")
+    assert run(fresh, "new", "Overview") == 0
+    for symbol in ("route", "serve"):
+        assert run(fresh, "add", "overview", str(fresh / "src" / "router.py"), symbol, "Explained") == 0
+    commit(fresh, "tour")
+    entry = re.search(r"^  entry: learntour (.+)$", (ROOT / ".pre-commit-hooks.yaml").read_text(), re.M).group(1)
+    hook = fresh / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m learntour {entry}\n')
+    hook.chmod(0o755)
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
+    return fresh
+
+
+def try_commit(repo, old, new):
+    path = repo / "src" / "router.py"
+    path.write_text(path.read_text().replace(old, new))
+    return subprocess.run(["git", "-C", str(repo), "commit", "-qam", "change"], capture_output=True, text=True)
+
+
+def test_hook_stops_a_commit_that_breaks_a_step(hooked):
+    result = try_commit(hooked, "def serve", "def start")
+    assert result.returncode == 1
+    assert "broken" in result.stdout + result.stderr and "serve not found" in result.stdout + result.stderr
+    tour = hooked / ".learn" / "tours" / "overview.tour"  # fixing the tour in the same commit is enough
+    tour.write_text(tour.read_text().replace('"serve"', '"start"'))
+    assert try_commit(hooked, "", "").returncode == 0
+
+
+def test_hook_lets_stale_steps_through(hooked):
+    # 'review' compares with the last commit, so a step cannot be reviewed before its change is committed.
+    result = try_commit(hooked, "return 1", "return 10")
+    assert result.returncode == 0, result.stderr
+    assert "stale" in result.stdout + result.stderr
+
+
+def test_hook_in_a_linked_worktree(hooked, tmp_path):
+    git(hooked, "worktree", "add", "-q", str(tmp_path / "linked"))
+    assert try_commit(tmp_path / "linked", "return 1", "return 10").returncode == 0
+    assert try_commit(tmp_path / "linked", "def serve", "def start").returncode == 1
+
+
+def test_hook_runs_whatever_files_change():
+    text = (ROOT / ".pre-commit-hooks.yaml").read_text()
+    assert "\n  always_run: true\n" in text and "\n  pass_filenames: false\n" in text

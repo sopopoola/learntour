@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A hook for the [pre-commit](https://pre-commit.com) tool stops commits that break a
+  step. The README also shows how to use a plain git hook.
 - `explain` says what a status that `check` reports means and what to do about it.
   Without a status, it lists them all.
 - `list` shows tours in prerequisite order with their level, objectives, and how

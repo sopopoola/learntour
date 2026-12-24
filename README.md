@@ -149,6 +149,36 @@ When a pull request changes code that a step explains, its author sees a
 warning on the changed lines. They update the explanation if needed, then run
 `learntour review <tour> --step N` to record that it is current.
 
+### Before each commit
+
+A hook can stop a commit that breaks a step, for example by renaming a function
+that a tour explains. With the [pre-commit](https://pre-commit.com) tool, add this
+to `.pre-commit-config.yaml`, then run `pre-commit install`:
+
+```yaml
+repos:
+  - repo: https://github.com/sopopoola/learntour
+    rev: v0.2.0   # the first version with this hook
+    hooks:
+      - id: learntour
+```
+
+The tool shows the output of a hook only when it fails. To see warnings about
+`stale` steps too, add `verbose: true` below the `id`.
+
+Without the tool, put this in `.git/hooks/pre-commit` and make the file executable:
+
+```sh
+#!/bin/sh
+exec learntour check
+```
+
+This version checks the files in your folder, including changes you have not staged.
+
+Do not add `--strict` in a hook. `review` compares a step with the last commit, so a
+step whose code you are changing stays `stale` until you commit, and `--strict`
+would stop that commit. Commit first, then review.
+
 ## What the check reports
 
 | Status | Meaning | Fails `check`? |
