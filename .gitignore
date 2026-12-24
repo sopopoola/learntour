@@ -7,3 +7,4 @@ dist/
 .pytest_cache/
 .tours-rendered/
 /replay.csv
+/site/

@@ -1,19 +1,11 @@
 # Roadmap
 
 LearnTour can create tours from the command line (`init`, `new`, `add`), upgrade
-existing CodeTour tours (`suggest-anchors`), show them in order (`list`), and check them against the code (`check`, `explain`). The next
-releases make starting easier still, make the check more precise, and grow `.learn/` beyond tours.
+existing CodeTour tours (`suggest-anchors`), show them in order (`list`), and check them
+against the code (`check`, `explain`). The next releases make the check more precise, and
+grow `.learn/` beyond tours.
 Each item below is sized to become one or a few issues; items marked
 **good first issue** need no knowledge of the internals.
-
-## 0.2: Easy to start (authoring)
-
-The goal: a maintainer goes from nothing to a checked tour in five minutes,
-without writing JSON by hand.
-
-| Feature | What it does | Why |
-|---|---|---|
-| Documentation site | Tutorial, format reference, recipes ("tour for a new contributor", "tour of a single request") | Lower the barrier for maintainers |
 
 ## 0.3: Precise checks
 

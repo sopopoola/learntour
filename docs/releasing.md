@@ -3,7 +3,8 @@
 Pushing a version tag builds the package, tests it, publishes it to PyPI, and adds
 the single-file `learntour.pyz` to the GitHub release, creating the release if there
 is none ([release.yml](../.github/workflows/release.yml)). It also moves the tag that
-the GitHub Action is used by, such as `v0`, to the release.
+the GitHub Action is used by, such as `v0`, to the release, and publishes the
+[documentation site](https://sopopoola.github.io/learntour/).
 
 ## Once, before the first release
 
@@ -13,6 +14,10 @@ the GitHub Action is used by, such as `v0`, to the release.
    the first release does.
 2. On GitHub, create an environment called `pypi` in the repository settings. Add
    yourself as a required reviewer to confirm each release by hand.
+3. For the documentation site, open **Settings > Pages** and set the source to
+   **GitHub Actions**. Then open **Settings > Environments > github-pages**, and add a
+   deployment rule for tags with the pattern `v*.*.*`. Without it, GitHub refuses to
+   publish the site from a release.
 
 ## Every release
 
@@ -35,6 +40,13 @@ the GitHub Action is used by, such as `v0`, to the release.
 5. Set `VERSION` to the next development version, for example `0.2.0.dev0`.
 
 When the minor version changes, also update the `rev` of the pre-commit example in
-`README.md`, and regenerate `examples/ci/learntour.yml`; a test fails until it matches.
+`docs/recipes/keep-current.md`, and regenerate `examples/ci/learntour.yml`; a test fails until it matches.
 When the major version changes, also update the `sopopoola/learntour@v0` examples in
-`README.md` and `action.yml`.
+`docs/recipes/keep-current.md` and `action.yml`.
+
+## Correcting the documentation between releases
+
+On GitHub, open **Actions > docs**, choose **Run workflow**, and pick a branch. This publishes
+the pages as they are on that branch. `main` may describe features that are not released yet;
+to avoid that, make a branch from the release tag, correct the page there, and pick that
+branch. The `github-pages` environment must allow the branch.
