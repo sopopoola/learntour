@@ -5,7 +5,8 @@ from .author import (  # noqa: E402,F401
     CI_WORKFLOW, CODETOUR_DIRS, add_step, ask, ask_objectives, ci_workflow, init, init_vscode, interactive,
     new_tour, repo_path, slug, why_not_reviewed, write_new)
 from .check import (  # noqa: E402,F401
-    SEVERITY, annotation, change_size, check_step, check_tours, fingerprint, mark_reviewed, replay, report)
+    SEVERITY, annotation, change_size, check_step, check_tours, count_statuses, fingerprint, list_tours,
+    mark_reviewed, overview, replay, report)
 from .cli import _entry, fail, main, run_command  # noqa: E402,F401
 from .git import Git, Reader, find_root  # noqa: E402,F401
 from .suggest import recorded_at, suggest_anchor, suggest_anchors, tour_history  # noqa: E402,F401

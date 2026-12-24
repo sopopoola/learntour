@@ -1061,6 +1061,119 @@ def test_suggest_anchors_outside_git(tmp_path, capsys):
 
 
 # --------------------------------------------------------------------------
+# list
+# --------------------------------------------------------------------------
+def listed_tour(repo, name, steps=(), title=None, **learning):
+    folder = repo / ".learn" / "tours"
+    folder.mkdir(parents=True, exist_ok=True)
+    data = {**({"title": title} if title else {}), **({"learning": learning} if learning else {}), "steps": list(steps)}
+    (folder / f"{name}.tour").write_text(json.dumps(data))
+
+
+def listed_step(symbol=None, **fields):
+    return {"file": "src/router.py", "description": "d", **({"anchor": {"symbol": symbol}} if symbol else {}), **fields}
+
+
+@pytest.fixture
+def listed(fresh, capsys):
+    """Two tours, of which the first by file name needs the second."""
+    listed_tour(fresh, "a-request",
+                [listed_step("Router.dispatch"), listed_step("Router"), listed_step("gone"), listed_step(line=3)],
+                "Life of a request", id="request", prerequisites=["overview"], level="intermediate",
+                objectives=["Trace a request"])
+    listed_tour(fresh, "overview", [listed_step("Router"), {"description": "Welcome"}], "Overview", level="beginner",
+                objectives=["Name the parts", "Find the router"])
+    run(fresh, "review", "overview")
+    run(fresh, "review", "request", "--step", "1")
+    capsys.readouterr()
+    return fresh
+
+
+def test_list_shows_tours_in_prerequisite_order(listed, capsys):
+    assert run(listed, "list") == 0  # broken steps are for 'check' to fail on
+    assert capsys.readouterr().out == """\
+1. Overview (overview)
+   beginner, 2 steps: all ok
+   - Name the parts
+   - Find the router
+
+2. Life of a request (request)
+   intermediate, 4 steps: 1 ok, 1 unanchored, 1 unreviewed, 1 broken
+   take first: overview
+   - Trace a request
+
+2 tours, 6 steps: 3 ok, 1 unanchored, 1 unreviewed, 1 broken
+next: learntour check
+"""
+
+
+def test_list_json(listed, capsys):
+    assert run(listed, "list", "--format", "json") == 0
+    first, second = json.loads(capsys.readouterr().out)
+    assert first["id"] == "overview" and first["statuses"] == {"ok": 2}
+    assert second == {"id": "request", "file": "a-request.tour", "title": "Life of a request",
+                      "level": "intermediate", "objectives": ["Trace a request"], "prerequisites": ["overview"],
+                      "steps": 4, "statuses": {"ok": 1, "unanchored": 1, "unreviewed": 1, "broken": 1}}
+
+
+def test_list_changes_no_files(listed):
+    def files():
+        return {p: p.read_bytes() for p in listed.rglob("*") if p.is_file() and ".git" not in p.parts}
+    before = files()
+    run(listed, "list")
+    assert files() == before
+
+
+def test_list_plain_codetour_tour(fresh, capsys):
+    listed_tour(fresh, "plain", [{"description": "Welcome"}], "Plain")
+    listed_tour(fresh, "untitled")
+    assert run(fresh, "list") == 0
+    assert capsys.readouterr().out == """\
+1. Plain (plain)
+   1 step: all ok
+
+2. untitled
+   no steps yet
+
+2 tours, 1 step: all ok
+"""
+    run(fresh, "list", "--format", "json")
+    assert json.loads(capsys.readouterr().out)[1] == {
+        "id": "untitled", "file": "untitled.tour", "title": None, "level": None, "objectives": [],
+        "prerequisites": [], "steps": 0, "statuses": {}}
+
+
+def test_list_unknown_prerequisite(fresh, capsys):
+    listed_tour(fresh, "a", title="A", prerequisites=["setup", "b"])
+    listed_tour(fresh, "b", title="B")
+    assert run(fresh, "list") == 0
+    assert "   take first: setup (not found), b\n" in capsys.readouterr().out
+
+
+def test_list_prerequisite_cycle(fresh, capsys):
+    listed_tour(fresh, "a", title="A", prerequisites=["b"])
+    listed_tour(fresh, "b", title="B", prerequisites=["a"])
+    for fmt in ("text", "json"):
+        assert run(fresh, "list", "--format", fmt) == 0
+        out, err = capsys.readouterr()
+        assert out.index("A") < out.index("B")
+        assert err == "warning: prerequisite cycle through 'a'; tours are listed by file name\n"
+
+
+def test_list_shows_every_tour_when_ids_repeat(fresh, capsys):
+    listed_tour(fresh, "a", title="A", id="same")
+    listed_tour(fresh, "b", title="B", id="same")
+    assert run(fresh, "list") == 0
+    out = capsys.readouterr().out
+    assert "1. A (same)" in out and "2. B (same)" in out
+
+
+def test_list_without_tours(fresh, capsys):
+    assert run(fresh, "list") == 1
+    assert "learntour init" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------------
 # Ways to run it
 # --------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parents[1]

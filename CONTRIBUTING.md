@@ -28,6 +28,7 @@ users can put in their repository; each release includes it.
 | `git.py` | `Git`, `Reader` | Read files at any commit |
 | `check.py` | `mark_reviewed()`, `fingerprint()` | Record a review so that it outlives its commit |
 | | `check_step()`, `check_tours()` | Compare a step with the code and assign a status |
+| | `list_tours()` | Table of contents with status counts |
 | | `replay()` | Run the check over history, for evaluation |
 | `tours.py` | `load_tours()`, `save_tour()`, `ordered()` | Read and write tour files, in prerequisite order |
 | | `validate()` | Structure, prerequisites, and reviewed commits |

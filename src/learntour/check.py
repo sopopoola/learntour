@@ -1,12 +1,14 @@
-"""Compare the steps of tours with the code, now or over history."""
+"""Compare the steps of tours with the code, now or over history, and list tours with the results."""
 import csv
 import difflib
 import hashlib
 import json
 import re
+import sys
 
 from .git import Reader
 from .symbols import resolve
+from .tours import ordered
 
 SEVERITY = {"ok": 0, "drift": 1, "unanchored": 2, "unreviewed": 2, "stale": 3, "broken": 4}
 
@@ -124,6 +126,58 @@ def report(results, fmt, tour_dir, prefix=""):
             print(f"{r['status']:<10} {r['tour']} step {r['step']:<3} {r['message']}")
     counts = {s: sum(r["status"] == s for r in results) for s in SEVERITY}
     print("summary: " + ", ".join(f"{n} {s}" for s, n in counts.items() if n) + f" ({len(results)} steps)")
+
+
+def count_statuses(results):
+    """How many steps have each status, leaving out statuses that no step has."""
+    counts = {s: sum(r["status"] == s for r in results) for s in SEVERITY}
+    return {s: n for s, n in counts.items() if n}
+
+
+def overview(tours, results):
+    """What `list` shows about each tour, in prerequisite order, or by file name if there is a cycle."""
+    try:
+        seq = ordered(tours)
+        seq += [t for t in tours if not any(t is s for s in seq)]  # `ordered` keeps one tour per id
+    except ValueError as exc:
+        print(f"warning: {exc}; tours are listed by file name", file=sys.stderr)
+        seq = tours
+    entries = []
+    for t in seq:
+        learning, steps = t["data"].get("learning", {}), [r for r in results if r["tour"] == t["path"].name]
+        entries.append({"id": t["id"], "file": t["path"].name, "title": t["data"].get("title") or None,
+                        "level": learning.get("level"), "objectives": learning.get("objectives", []),
+                        "prerequisites": learning.get("prerequisites", []), "steps": len(steps),
+                        "statuses": count_statuses(steps)})
+    return entries
+
+
+def list_tours(tours, results, fmt="text"):
+    """Print a table of contents of the tours. `results` are those of `check_tours`."""
+    entries = overview(tours, results)
+    if fmt == "json":
+        print(json.dumps(entries, indent=2, ensure_ascii=False))
+        return
+
+    def steps(count, statuses):
+        if not count:
+            return "no steps yet"
+        summary = "all ok" if set(statuses) == {"ok"} else ", ".join(f"{n} {s}" for s, n in statuses.items())
+        return f"{count} step{'s' * (count != 1)}: {summary}"
+
+    ids = {e["id"] for e in entries}
+    for n, e in enumerate(entries, start=1):
+        print(f"{n}. {e['title']} ({e['id']})" if e["title"] else f"{n}. {e['id']}")
+        print("   " + (f"{e['level']}, " if e["level"] else "") + steps(e["steps"], e["statuses"]))
+        if e["prerequisites"]:
+            print("   take first: " + ", ".join(p if p in ids else f"{p} (not found)" for p in e["prerequisites"]))
+        for objective in e["objectives"]:
+            print(f"   - {objective}")
+        print()
+    total = count_statuses(results)
+    print(f"{len(entries)} tour{'s' * (len(entries) != 1)}, {steps(len(results), total)}")
+    if set(total) - {"ok"}:
+        print("next: learntour check")
 
 
 def replay(tours, git, start, end, every, out_csv):

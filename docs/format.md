@@ -43,7 +43,7 @@ architecture map (see the [roadmap](../ROADMAP.md)).
 |---|---|---|
 | `learning.id` | no | Stable identifier that other tours use as a prerequisite. Default: the file name without `.tour` |
 | `learning.objectives` | no | What the learner should be able to do after the tour |
-| `learning.prerequisites` | no | Ids of tours to take first. `validate` reports unknown ids and cycles; `render` orders tours accordingly |
+| `learning.prerequisites` | no | Ids of tours to take first. `validate` reports unknown ids and cycles; `list` and `render` order tours accordingly |
 | `learning.level` | no | `beginner`, `intermediate`, or `advanced` |
 
 ## Step fields

@@ -27,6 +27,7 @@ Commands:
   init       set up a repository: tour folder, CI workflow, and VS Code setting
   new        create a tour with its learning block
   add        append a step, anchored to a symbol and marked as reviewed
+  list       show tours in prerequisite order, with objectives and status counts
   validate   check tour structure, prerequisites, and reviewed commits
   check      compare every step with the code; for CI (exit 1 on broken steps)
   suggest-anchors  propose anchors for steps that have only a line number
@@ -46,7 +47,7 @@ from pathlib import Path
 
 from . import VERSION
 from .author import add_step, init, new_tour
-from .check import check_tours, mark_reviewed, replay, report
+from .check import check_tours, list_tours, mark_reviewed, replay, report
 from .git import Git, Reader, find_root
 from .suggest import suggest_anchors
 from .symbols import resolve
@@ -103,6 +104,10 @@ def run_command(argv):
     a.add_argument("--position", type=int, metavar="N", help="step number to insert at (default: at the end)")
     a.add_argument("--unreviewed", action="store_true", help="do not mark the step as reviewed, for example "
                                                              "because its text was generated")
+    ls = sub.add_parser("list", help="show tours in the order to take them", description="Show each tour with its "
+                        "level, objectives, prerequisites, and how many steps have each status. Changes nothing, and "
+                        "does not fail when steps are broken; 'check' does.")
+    ls.add_argument("--format", choices=["text", "json"], default="text")
     sub.add_parser("validate", help="check tour structure")
     c = sub.add_parser("check", help="compare steps with the code (for CI)")
     c.add_argument("--format", choices=["text", "text-all", "github", "json"], default="text")
@@ -166,6 +171,10 @@ def run_command(argv):
         if problem:
             why = "once the explanation is confirmed" if args.unreviewed else f"after committing ({problem})"
             print(f"next: learntour review {tour['id']} --step {number}, {why}")
+        return 0
+
+    if args.cmd == "list":
+        list_tours(tours, check_tours(tours, Reader(git), git), args.format)
         return 0
 
     if args.cmd == "validate":
