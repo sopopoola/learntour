@@ -17,22 +17,25 @@ configured.
 
 ## How the code is organized
 
-Everything is in `src/learntour.py`, on purpose: users can copy one file into
-their repository. Its main parts:
+The code is a small package, `src/learntour/`, that uses only Python's standard
+library. `python tools/build_pyz.py` bundles it into `learntour.pyz`, one file that
+users can put in their repository; each release includes it.
 
-| Part | What it does |
-|---|---|
-| `LANG_BY_EXT`, `resolve()`, `_patterns()` | Find a symbol's line span in a file, per language |
-| `Git`, `Reader` | Read files at any commit |
-| `mark_reviewed()`, `fingerprint()` | Record a review so that it outlives its commit |
-| `check_step()`, `check_tours()` | Compare a step with the code and assign a status |
-| `validate()` | Structure, prerequisites, and reviewed commits |
-| `init()`, `CI_WORKFLOW` | Set up a repository. After changing the workflow, update `examples/ci/learntour.yml` to match |
-| `new_tour()`, `add_step()`, `ask()` | Create tours and steps; prompts appear only in a terminal |
-| `enclosing_symbol()`, `suggest_anchors()` | Find the symbol around a line, and propose anchors for steps without one |
-| `render()` | Learner-adapted CodeTour files (fading, ordering) |
-| `replay()` | Run the check over history, for evaluation |
-| `main()` | The command line |
+| Module | Main parts | What it does |
+|---|---|---|
+| `symbols.py` | `LANG_BY_EXT`, `resolve()`, `_patterns()` | Find a symbol's line span in a file, per language |
+| | `enclosing_symbol()` | Find the symbol around a line |
+| `git.py` | `Git`, `Reader` | Read files at any commit |
+| `check.py` | `mark_reviewed()`, `fingerprint()` | Record a review so that it outlives its commit |
+| | `check_step()`, `check_tours()` | Compare a step with the code and assign a status |
+| | `replay()` | Run the check over history, for evaluation |
+| `tours.py` | `load_tours()`, `save_tour()`, `ordered()` | Read and write tour files, in prerequisite order |
+| | `validate()` | Structure, prerequisites, and reviewed commits |
+| | `render()` | Learner-adapted CodeTour files (fading, ordering) |
+| `author.py` | `init()`, `CI_WORKFLOW` | Set up a repository. After changing the workflow, update `examples/ci/learntour.yml` to match |
+| | `new_tour()`, `add_step()`, `ask()` | Create tours and steps; prompts appear only in a terminal |
+| `suggest.py` | `suggest_anchors()` | Propose anchors for steps without one |
+| `cli.py` | `main()` | The command line |
 
 ## Guidelines
 
@@ -47,7 +50,8 @@ their repository. Its main parts:
 
 ## Adding or fixing a language
 
-1. Map the file extensions in `LANG_BY_EXT`, and add declaration patterns in `_patterns()`.
+1. Map the file extensions in `LANG_BY_EXT`, and add declaration patterns in `_patterns()`,
+   both in `symbols.py`.
 2. Add a source snippet to `tests/test_learntour.py` covering top-level
    functions, types, methods, and one tricky case.
 3. Run `pytest`, and try `learntour check` on a real repository in that language.

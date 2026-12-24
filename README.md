@@ -39,8 +39,11 @@ pip install learntour
 For the development version, use
 `pip install git+https://github.com/sopopoola/learntour`.
 
-Or copy the single file `src/learntour.py` into your repository (for example as
-`tools/learntour.py`) and run it with `python tools/learntour.py`.
+Or use the single-file version: from 0.2.0, each
+[release](https://github.com/sopopoola/learntour/releases) includes
+`learntour.pyz`. Put it in your repository (for example in `tools/`) and run it
+with `python tools/learntour.pyz`. To build it from a clone of this repository,
+run `python tools/build_pyz.py`.
 
 ## Write your first tour
 

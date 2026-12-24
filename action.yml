@@ -24,9 +24,11 @@ runs:
         TOURS: ${{ inputs.tours }}
         STRICT: ${{ inputs.strict }}
       run: |
+        export PYTHONPATH="$GITHUB_ACTION_PATH/src"
+        # -P: do not import modules from the repository being checked
         args=()
         [ -n "$TOURS" ] && args+=(--tours "$TOURS")
-        python "$GITHUB_ACTION_PATH/src/learntour.py" "${args[@]}" validate
+        python -P -m learntour "${args[@]}" validate
         check=(check --format github)
         [ "$STRICT" = "true" ] && check+=(--strict)
-        python "$GITHUB_ACTION_PATH/src/learntour.py" "${args[@]}" "${check[@]}"
+        python -P -m learntour "${args[@]}" "${check[@]}"
