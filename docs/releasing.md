@@ -33,5 +33,6 @@ is none ([release.yml](../.github/workflows/release.yml)).
 5. Set `VERSION` to the next development version, for example `0.2.0.dev0`.
 
 When the minor version changes, also update the `sopopoola/learntour@v0.1` examples in
-`README.md` and `action.yml`, and regenerate `examples/ci/learntour.yml`; a test
+`README.md` and `action.yml` and the `rev` of the pre-commit example in `README.md`,
+and regenerate `examples/ci/learntour.yml`; a test
 fails until it matches.

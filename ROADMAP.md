@@ -14,7 +14,6 @@ without writing JSON by hand.
 | Feature | What it does | Why |
 |---|---|---|
 | Tagged GitHub Action | `uses: sopopoola/learntour@v0` with documented inputs | One-line CI setup |
-| Pre-commit hook | Runs `check` before each commit | Catch broken steps before pushing. **good first issue** |
 | Documentation site | Tutorial, format reference, recipes ("tour for a new contributor", "tour of a single request") | Lower the barrier for maintainers |
 
 ## 0.3: Precise checks

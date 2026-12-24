@@ -1,0 +1,10 @@
+# For the pre-commit tool (https://pre-commit.com). See "Before each commit" in README.md.
+- id: learntour
+  name: learntour check
+  description: Stop a commit that breaks a step of a code tour.
+  # No --strict: a step can be reviewed only after the change that made it stale is committed.
+  entry: learntour check
+  language: python
+  # Any file can break a step, not only the tours.
+  always_run: true
+  pass_filenames: false
