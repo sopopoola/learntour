@@ -1322,3 +1322,92 @@ def test_hook_in_a_linked_worktree(hooked, tmp_path):
 def test_hook_runs_whatever_files_change():
     text = (ROOT / ".pre-commit-hooks.yaml").read_text()
     assert "\n  always_run: true\n" in text and "\n  pass_filenames: false\n" in text
+
+
+# --------------------------------------------------------------------------
+# GitHub Action
+# --------------------------------------------------------------------------
+def action(cwd, tours="", strict="false", repo=""):
+    """Run the action's script as action.yml does. Its paths are relative to the workspace."""
+    env = {**os.environ, "LEARNTOUR_PYTHON": sys.executable, "TOURS": tours, "STRICT": strict, "REPO": repo}
+    return subprocess.run(["bash", str(ROOT / "tools" / "action.sh")], cwd=cwd, env=env, capture_output=True, text=True)
+
+
+needs_safe_path = pytest.mark.skipif(sys.version_info < (3, 11), reason="the action runs Python 3.12 and uses -P")
+
+
+@needs_safe_path
+def test_action_passes_and_fails_like_check(fresh):
+    listed_tour(fresh, "a", [listed_step("Router")], "A", objectives=["x"])
+    result = action(fresh)
+    assert result.returncode == 0 and "::warning file=src/router.py" in result.stdout
+    assert action(fresh, strict="true").returncode == 1  # never reviewed
+    run(fresh, "review", "a")
+    assert action(fresh, strict="true").returncode == 0
+    listed_tour(fresh, "a", [listed_step("gone")], "A", objectives=["x"])
+    assert action(fresh).returncode == 1
+
+
+@needs_safe_path
+def test_action_reports_broken_steps_when_validate_fails(fresh):
+    listed_tour(fresh, "a", [listed_step("gone")], "A", objectives=["x"], prerequisites=["nope"])
+    result = action(fresh)
+    assert result.returncode == 1
+    assert "unknown prerequisite 'nope'" in result.stdout and "::error file=" in result.stdout
+    listed_tour(fresh, "a", [listed_step("Router")], "A", objectives=["x"], prerequisites=["nope"])
+    assert action(fresh).returncode == 1  # 'check' alone would pass
+
+
+@needs_safe_path
+def test_action_repo_and_tours(fresh):
+    listed_tour(fresh / "src", "a", [{"file": "router.py", "description": "d", "anchor": {"symbol": "gone"}}], "A")
+    (fresh / "src" / ".learn" / "tours").rename(fresh / "src" / "my tours")
+    result = action(fresh, repo="src", tours="my tours")
+    assert result.returncode == 1 and "gone not found in router.py" in result.stdout
+    assert "::error file=src/router.py" in result.stdout or "::error file=src/my tours/a.tour" in result.stdout
+
+
+@needs_safe_path
+def test_action_ignores_modules_in_the_repository(fresh):
+    listed_tour(fresh, "a", [listed_step("Router")], "A")
+    for name in ("json.py", "learntour.py"):
+        (fresh / name).write_text("raise SystemExit('imported from the repository')")
+    assert action(fresh).returncode == 0
+
+
+@pytest.mark.parametrize("strict", ["yes", "True", ""])
+def test_action_rejects_other_values_of_strict(fresh, strict):
+    result = action(fresh, strict=strict)
+    assert result.returncode == 2
+    assert result.stdout == f"::error title=LearnTour::strict must be true or false, not '{strict}'\n"
+
+
+def test_action_passes_every_input_to_the_script():
+    text = (ROOT / "action.yml").read_text()
+    inputs = re.findall(r"^  (\w+):$", text.split("\ninputs:\n")[1].split("\nruns:")[0], re.M)
+    assert inputs == ["tours", "strict", "repo"]
+    for name in inputs:
+        assert f"{name.upper()}: ${{{{ inputs.{name} }}}}\n" in text
+    assert "update-environment: false" in text  # later steps keep their own Python
+
+
+def test_action_tag_moves_to_the_newest_release_only(fresh, tmp_path):
+    def move(tag):
+        return subprocess.run(["bash", str(ROOT / "tools" / "move_action_tag.sh"), tag], cwd=fresh,
+                              capture_output=True, text=True)
+
+    def remote(ref):
+        return git(tmp_path / "remote", "rev-parse", ref + "^{commit}")
+
+    git(tmp_path, "init", "-q", "--bare", "remote")
+    git(fresh, "remote", "add", "origin", str(tmp_path / "remote"))
+    for tag in ("v0.9.0", "v0.10.0", "v0.9.1", "v1.0.0"):  # v0.9.1 is a fix for an older version
+        (fresh / "note").write_text(tag)
+        commit(fresh, tag)
+        git(fresh, "tag", tag)
+        git(fresh, "push", "-q", "origin", tag)
+        result = move(tag)
+        assert result.returncode == 0, result.stderr
+    assert remote("v0") == remote("v0.10.0")
+    assert remote("v1") == remote("v1.0.0")
+    assert move("v0.10").returncode == 2

@@ -39,6 +39,9 @@ users can put in their repository; each release includes it.
 | `suggest.py` | `suggest_anchors()` | Propose anchors for steps without one |
 | `cli.py` | `main()` | The command line |
 
+`action.yml` is the GitHub Action, and `tools/action.sh` is what it runs. The `action`
+job in `.github/workflows/ci.yml` tries it on GitHub.
+
 ## Guidelines
 
 - **Keep the core dependency-free.** Optional features (parsers, bots, AI) go

@@ -1,6 +1,6 @@
 # Publishes to PyPI, and adds learntour.pyz to the GitHub release, when a version tag such as v0.1.0
 # is pushed. See docs/releasing.md.
-# The pattern does not match v0 or v0.1, which can be moved to point the action at a release.
+# The pattern does not match v0, which the last job moves to point the action at the release.
 name: release
 on:
   push:
@@ -72,3 +72,14 @@ jobs:
           gh release view "$GITHUB_REF_NAME" ||
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" learntour.pyz --clobber
+  action-tag:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to move the tag
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # all version tags, to see whether this is the newest
+      - name: Point the tag that the GitHub Action is used by, such as v0, at this release
+        run: bash tools/move_action_tag.sh "$GITHUB_REF_NAME"
