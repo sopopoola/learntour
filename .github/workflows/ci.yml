@@ -18,3 +18,36 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: learntour --version
+  action:
+    # Runs action.yml the way other repositories do, on two small examples.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create a repository with a good tour, and one with a broken step
+        env:
+          PYTHONPATH: src
+        run: |
+          git config --global user.email ci@example.com && git config --global user.name ci
+          good="$RUNNER_TEMP/good" broken="$RUNNER_TEMP/broken"
+          git init -q "$good"
+          printf 'def serve():\n    return 1\n' > "$good/app.py"
+          git -C "$good" add -A && git -C "$good" commit -qm code
+          python3 -m learntour --repo "$good" new Overview --objective "Find the server"
+          python3 -m learntour --repo "$good" add overview app.py serve "Starts the server."
+          git -C "$good" add -A && git -C "$good" commit -qm tour
+          cp -r "$good" "$broken"
+          printf 'def start():\n    return 1\n' > "$broken/app.py"
+          echo "PYTHON_BEFORE=$(command -v python3)" >> "$GITHUB_ENV"
+      - uses: ./
+        with:
+          repo: ${{ runner.temp }}/good
+          strict: true
+      - uses: ./
+        id: broken
+        continue-on-error: true
+        with:
+          repo: ${{ runner.temp }}/broken
+      - name: The broken step failed the action, and the job's Python is unchanged
+        run: |
+          test "${{ steps.broken.outcome }}" = failure
+          test "$(command -v python3)" = "$PYTHON_BEFORE"

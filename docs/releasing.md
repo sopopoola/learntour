@@ -2,7 +2,8 @@
 
 Pushing a version tag builds the package, tests it, publishes it to PyPI, and adds
 the single-file `learntour.pyz` to the GitHub release, creating the release if there
-is none ([release.yml](../.github/workflows/release.yml)).
+is none ([release.yml](../.github/workflows/release.yml)). It also moves the tag that
+the GitHub Action is used by, such as `v0`, to the release.
 
 ## Once, before the first release
 
@@ -24,15 +25,16 @@ is none ([release.yml](../.github/workflows/release.yml)).
    git tag v0.1.0 && git push origin main v0.1.0
    ```
 
-4. Move the tag that the GitHub Action is used by:
+4. Check that every job of the release workflow passed. If only `action-tag` failed,
+   move the tag by hand:
 
    ```
-   git tag -f v0.1 && git push -f origin v0.1
+   git fetch --tags --force && bash tools/move_action_tag.sh v0.1.0
    ```
 
 5. Set `VERSION` to the next development version, for example `0.2.0.dev0`.
 
-When the minor version changes, also update the `sopopoola/learntour@v0.1` examples in
-`README.md` and `action.yml` and the `rev` of the pre-commit example in `README.md`,
-and regenerate `examples/ci/learntour.yml`; a test
-fails until it matches.
+When the minor version changes, also update the `rev` of the pre-commit example in
+`README.md`, and regenerate `examples/ci/learntour.yml`; a test fails until it matches.
+When the major version changes, also update the `sopopoola/learntour@v0` examples in
+`README.md` and `action.yml`.

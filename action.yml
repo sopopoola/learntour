@@ -1,7 +1,7 @@
 # Reusable GitHub Action: check a repository's tours on every pull request.
 #   - uses: actions/checkout@v7
 #     with: { fetch-depth: 0 }
-#   - uses: sopopoola/learntour@v0.1
+#   - uses: sopopoola/learntour@v0
 name: LearnTour check
 description: Validate learning-aware code tours and check them against the code.
 branding: { icon: book-open, color: blue }
@@ -11,24 +11,25 @@ inputs:
     required: false
     default: ""
   strict:
-    description: Also fail on stale or unreviewed steps
+    description: Also fail on stale or unreviewed steps (true or false)
     required: false
     default: "false"
+  repo:
+    description: Folder of a package inside a larger repository (default the top of the repository)
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
     - uses: actions/setup-python@v7
-      with: { python-version: "3.12" }
+      id: python
+      with:
+        python-version: "3.12"
+        update-environment: false   # later steps of the job keep their own Python
     - shell: bash
       env:
+        LEARNTOUR_PYTHON: ${{ steps.python.outputs.python-path }}
         TOURS: ${{ inputs.tours }}
         STRICT: ${{ inputs.strict }}
-      run: |
-        export PYTHONPATH="$GITHUB_ACTION_PATH/src"
-        # -P: do not import modules from the repository being checked
-        args=()
-        [ -n "$TOURS" ] && args+=(--tours "$TOURS")
-        python -P -m learntour "${args[@]}" validate
-        check=(check --format github)
-        [ "$STRICT" = "true" ] && check+=(--strict)
-        python -P -m learntour "${args[@]}" "${check[@]}"
+        REPO: ${{ inputs.repo }}
+      run: bash "$GITHUB_ACTION_PATH/tools/action.sh"

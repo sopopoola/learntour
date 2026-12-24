@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- GitHub Action: use it as `sopopoola/learntour@v0`, which is always the newest 0.x
+  release. The new `repo` input checks a package inside a larger repository. A problem
+  that `validate` finds no longer hides broken steps, later steps of the job keep
+  their own Python version, and `strict` accepts only `true` or `false`.
 - A hook for the [pre-commit](https://pre-commit.com) tool stops commits that break a
   step. The README also shows how to use a plain git hook.
 - `explain` says what a status that `check` reports means and what to do about it.

@@ -141,9 +141,21 @@ in a workflow of your own instead:
 
 ```yaml
 - uses: actions/checkout@v7
-  with: { fetch-depth: 0 }
-- uses: sopopoola/learntour@v0.1
+  with: { fetch-depth: 0 }   # the commits that steps were reviewed at must be available
+- uses: sopopoola/learntour@v0
+  with:
+    strict: true
 ```
+
+| Input | Default | What it does |
+|---|---|---|
+| `tours` | `.learn/tours` if it exists, else `.tours` | Tour folder |
+| `strict` | `false` | Also fail on `stale` or `unreviewed` steps |
+| `repo` | the top of the repository | Folder of a package inside a larger repository |
+
+The action runs `validate` and `check`, and fails if either does. `v0` is the newest
+0.x release, starting with 0.2.0. For a version that never changes, name it in full,
+for example `@v0.2.0`.
 
 When a pull request changes code that a step explains, its author sees a
 warning on the changed lines. They update the explanation if needed, then run
