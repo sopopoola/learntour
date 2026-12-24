@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `list` shows tours in prerequisite order with their level, objectives, and how
+  many steps have each status. `--format json` prints the same for scripts.
 - `suggest-anchors` proposes a symbol anchor for each step that has only a line
   number, using the code the line was recorded for. `--apply` adds them.
 - Fixed: an anchor to a Java class that declares a constructor, such as `Router`,

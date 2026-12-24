@@ -80,6 +80,7 @@ run `python tools/build_pyz.py`.
    ```
    learntour validate      # structure, prerequisites, reviewed commits
    learntour check         # every step against the code
+   learntour list          # the tours, in the order to take them
    ```
 
 You can also record tours with the CodeTour extension or write the JSON
@@ -171,6 +172,7 @@ rewriting.
 | `init [--yes] [--no-ci]` | Sets up a repository: starter tour, CI workflow, VS Code setting. `--yes` adds learning metadata to existing CodeTour tours without asking |
 | `new TITLE [--id ID] [--objective TEXT] [--level LEVEL] [--prerequisite ID]` | Creates a tour without steps. In a terminal, it asks for what you leave out. `--objective` and `--prerequisite` can be repeated |
 | `add TOUR FILE SYMBOL [EXPLANATION]` | Adds a step for a symbol and marks it as reviewed at the current commit. `-` reads the explanation from stdin |
+| `list [--format text\|json]` | Shows tours in prerequisite order with their level, objectives, and how many steps have each status. Always exits 0 when there are tours; use `check` to fail a build |
 | `validate` | Checks structure, prerequisites (including cycles), and that `reviewed` commits exist |
 | `check [--strict] [--format text\|github\|json]` | Compares every step with the code. `github` prints only workflow annotations |
 | `suggest-anchors [TOUR] [--step N] [--apply]` | Proposes a symbol anchor for each step that has only a line number. Changes nothing without `--apply` |
