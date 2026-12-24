@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install "learntour==@VERSION@.*"
+      - run: pip install "learntour@VERSION@"
       - run: learntour@OPTIONS@ validate
       - run: learntour@OPTIONS@ check --format github
 """
@@ -158,8 +158,11 @@ def add_step(tour, git, file, symbol, explanation, checkpoint=None, answer=None,
 
 
 def ci_workflow(options=""):
-    minor = ".".join(VERSION.split(".")[:2])
-    return CI_WORKFLOW.replace("@VERSION@", minor).replace("@OPTIONS@", options)
+    major, minor, patch = (int(n) for n in VERSION.split(".")[:3])
+    if ".dev" in VERSION and patch == 0:
+        minor -= 1  # this minor version is not on PyPI yet, so install the one before
+    release = f"=={major}.{minor}.*" if minor >= 0 else f"<{major}"
+    return CI_WORKFLOW.replace("@VERSION@", release).replace("@OPTIONS@", options)
 
 
 def write_new(root, path, text):
