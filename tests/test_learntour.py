@@ -1,6 +1,8 @@
 import json
+import os
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -514,7 +516,7 @@ def terminal(monkeypatch):
     """Answer prompts as if typed in a terminal; fails if a prompt has no answer."""
     def answers(*lines):
         lines = list(lines)
-        monkeypatch.setattr(lt, "interactive", lambda: True)
+        monkeypatch.setattr("learntour.author.interactive", lambda: True)
         monkeypatch.setattr("builtins.input", lambda prompt="": lines.pop(0))
         return lines
     return answers
@@ -523,7 +525,7 @@ def terminal(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_prompts(monkeypatch):
     """Tests behave like CI, whether or not pytest itself runs in a terminal."""
-    monkeypatch.setattr(lt, "interactive", lambda: False)
+    monkeypatch.setattr("learntour.author.interactive", lambda: False)
 
 
 def test_new_with_options(fresh, capsys):
@@ -1056,3 +1058,40 @@ def test_suggest_anchors_outside_git(tmp_path, capsys):
     write_tour(tmp_path, {"file": "a.py", "line": 13})
     assert run(tmp_path, "suggest-anchors") == 0
     assert "Router.dispatch (lines 12-14)" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# Ways to run it
+# --------------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def python(*args, cwd, **env):
+    return subprocess.run([sys.executable, *map(str, args)], cwd=cwd, env={**os.environ, **env},
+                          capture_output=True, text=True)
+
+
+def test_single_file_bundle_checks_a_repository(repo, tmp_path):
+    r, _ = repo
+    pyz = tmp_path / "learntour.pyz"
+    built = python(ROOT / "tools" / "build_pyz.py", pyz, cwd=tmp_path)
+    assert built.returncode == 0, built.stderr
+    with zipfile.ZipFile(pyz) as z:
+        modules = {p.name for p in (ROOT / "src" / "learntour").glob("*.py")}
+        assert {n for n in z.namelist() if not n.endswith("/")} == {"__main__.py", *(f"learntour/{m}" for m in modules)}
+    assert python(pyz, "--version", cwd=r).stdout.strip() == lt.VERSION
+    run(r, "review", "lifecycle")
+    result = python(pyz, "check", cwd=r)
+    assert result.returncode == 0, result.stderr
+    assert "summary: " in result.stdout
+
+
+def test_python_m_learntour(tmp_path):
+    result = python("-m", "learntour", "--version", cwd=tmp_path, PYTHONPATH=str(ROOT / "src"))
+    assert result.stdout.strip() == lt.VERSION, result.stderr
+
+
+def test_modules_do_not_depend_on_import_order(tmp_path):
+    for module in sorted(p.stem for p in (ROOT / "src" / "learntour").glob("[a-z]*.py")):
+        result = python("-c", f"import learntour.{module}", cwd=tmp_path, PYTHONPATH=str(ROOT / "src"))
+        assert result.returncode == 0, result.stderr

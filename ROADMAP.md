@@ -72,6 +72,6 @@ without missing real problems.
 
 - **CodeTour compatible.** Never break a tour for the CodeTour extension.
 - **Maintainers decide.** Automation proposes; a person confirms what a learner reads.
-- **Small core.** The core check stays a single file with no dependencies beyond
-  Python and git. Parsers, bots, and AI features are optional extras.
+- **Small core.** The core has no dependencies beyond Python and git, and every
+  release includes it as a single file. Parsers, bots, and AI features are optional extras.
 - **Private by default.** Nothing about learners leaves their machine.

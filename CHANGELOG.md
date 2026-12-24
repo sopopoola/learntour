@@ -21,6 +21,11 @@
   If a step was meant to explain the constructor, change its anchor to
   `Router.Router`.
 
+- The code is now a package, `src/learntour/`, instead of the single file
+  `src/learntour.py`. The `learntour` command and `import learntour` work as before,
+  and `python -m learntour` works too. If you copied the single file into your
+  repository, replace it with `learntour.pyz`, which each release now includes.
+
 ## 0.1.0 (2026-12-23)
 
 First public release.

@@ -1,7 +1,8 @@
 # Releasing LearnTour
 
-Pushing a version tag builds the package, tests it, and publishes it to PyPI
-([release.yml](../.github/workflows/release.yml)).
+Pushing a version tag builds the package, tests it, publishes it to PyPI, and adds
+the single-file `learntour.pyz` to the GitHub release, creating the release if there
+is none ([release.yml](../.github/workflows/release.yml)).
 
 ## Once, before the first release
 
@@ -14,7 +15,7 @@ Pushing a version tag builds the package, tests it, and publishes it to PyPI
 
 ## Every release
 
-1. Set `VERSION` in `src/learntour.py`, for example to `0.1.0`. The package and
+1. Set `VERSION` in `src/learntour/__init__.py`, for example to `0.1.0`. The package and
    the workflow that `learntour init` writes both take their version from it.
 2. In `CHANGELOG.md`, set the release date.
 3. Commit, wait for the tests, then tag:
